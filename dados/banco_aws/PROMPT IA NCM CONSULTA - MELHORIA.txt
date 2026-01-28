@@ -1,0 +1,367 @@
+PROMPT FINAL PARA O CURSOR — RTC BUFON & FRASSON
+REESTRUTURAÇÃO DO MOTOR DE VALIDAÇÃO TRIBUTÁRIA (SEM IA SÍNCRONA)
+
+Contexto do projeto
+Estamos desenvolvendo o sistema RTC BUFON & FRASSON — Reforma Tributária — Planejamento Tributário.
+
+Stack:
+
+Banco de dados: PostgreSQL (Aurora/RDS)
+
+Backend: Python (AWS)
+
+Frontend: React + Vite
+
+O sistema é multiempresa e multiusuário, com trilha de auditoria obrigatória.
+
+Objetivo da reestruturação
+Reestruturar o motor de validação/classificação tributária para eliminar dependência de IA síncrona, reduzindo drasticamente o tempo de resposta das consultas em lote (Validate All Products), sem perda de segurança jurídica ou auditabilidade.
+
+O novo motor deve ser:
+
+determinístico;
+
+altamente performático;
+
+previsível;
+
+auditável;
+
+escalável.
+
+Princípio central da nova arquitetura
+Substituir análise semântica probabilística (IA) por Super Chaves Semânticas determinísticas, baseadas em:
+
+atividades reais da empresa (CNAE);
+
+descrições normativas da classificação tributária (CCLASSTRIB + descrição reduzida).
+
+A IA não participa do fluxo síncrono de validação em massa.
+
+Nomenclatura do banco (usar exatamente como está)
+
+Tabelas existentes (não renomear):
+
+companies
+Campos relevantes:
+
+id
+
+atividadePrincipal
+
+cnaePrincipalDescricao
+
+cnaeSecundarios (jsonb)
+
+ncm_tributacao_rtc
+Campos:
+
+id
+
+ncm_nbs
+
+cst
+
+cclass_trib
+
+descricao_reduzida
+
+reducao_ibs
+
+reducao_cbs
+
+anexo
+
+legislacao
+
+hiperlink
+
+products
+Campos relevantes:
+
+id
+
+companyId
+
+cod_ncm
+
+cst
+
+cclass_trib
+
+users
+
+user_companies
+
+Auditoria permanece na tabela:
+
+validation_runs
+
+Entrada do motor
+
+ncm_nbs: string (sempre texto, preservar zeros à esquerda)
+
+company_id: companies.id
+
+user_id: users.id
+
+Saída do motor
+
+cst
+
+cclass_trib
+
+descricao_reduzida
+
+reducao_ibs
+
+reducao_cbs
+
+anexo
+
+legislacao
+
+hiperlink
+
+status_validacao
+
+trilha_decisao (jsonb)
+
+Enum status_validacao (atualizado)
+
+DEFAULT_NAO_CONSTA
+
+UNICO_MATCH
+
+MULTIPLOS_MATCHES_RESOLVIDO_SEMANTICAMENTE
+
+MULTIPLOS_MATCHES_AMBIGUO
+
+NAO_APLICAVEL_A_ATIVIDADE
+
+REGRA A — NCM/NBS não consta na tabela ncm_tributacao_rtc
+
+Condição:
+
+SELECT por ncm_nbs retorna 0 linhas.
+
+Ação (inalterada):
+
+cst = 001
+
+cclass_trib = 000001
+
+descricao_reduzida = Tributação Normal
+
+reducao_ibs = 0.00
+
+reducao_cbs = 0.00
+
+anexo = Sem Anexo
+
+legislacao = Lcp 214 - Art. 4
+
+hiperlink = https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art4
+
+status_validacao = DEFAULT_NAO_CONSTA
+trilha_decisao deve registrar fallback normativo.
+
+REGRA B — NCM/NBS consta na tabela ncm_tributacao_rtc
+
+B1) Match único
+Condição:
+
+Apenas 1 registro retornado.
+
+Ação:
+
+Retornar diretamente os campos do registro.
+
+status_validacao = UNICO_MATCH
+
+trilha_decisao registra id do registro e decisão direta.
+
+B2) Múltiplos registros (NCM repetido)
+
+Condição:
+
+2 ou mais registros retornados para o mesmo ncm_nbs.
+
+⚠️ Este é o único cenário que exige análise semântica.
+
+Nova lógica B2 — Super Chaves Semânticas
+
+Passo 1 — Construção da Super Chave da Empresa
+Buscar na tabela companies:
+
+atividadePrincipal
+
+cnaePrincipalDescricao
+
+cnaeSecundarios[].descricao (se existir)
+
+Processar textos:
+
+lowercase
+
+remover acentos
+
+remover pontuação
+
+remover stopwords
+
+tokenizar
+
+Gerar:
+
+empresa_semantic_key = set[str]
+
+Exemplo:
+{ "transporte", "rodoviario", "passageiros", "interestadual" }
+
+Passo 2 — Construção da Super Chave do Candidato Tributário
+Para cada linha de ncm_tributacao_rtc:
+
+Base textual:
+
+cclass_trib
+
+descricao_reduzida
+
+Aplicar o mesmo processamento:
+
+gerar candidato_semantic_key = set[str]
+
+Passo 3 — Compatibilização determinística
+Para cada candidato:
+
+overlap = empresa_semantic_key ∩ candidato_semantic_key
+
+overlap_count = tamanho do overlap
+
+overlap_ratio = overlap_count / tamanho(candidato_semantic_key)
+
+Passo 4 — Critério de aceitação
+
+Definir limiares fixos (configuráveis):
+
+overlap_count >= 2
+OU
+
+overlap_ratio >= 0.30
+
+Candidatos que não atingirem o limiar são descartados.
+
+Passo 5 — Decisão final
+
+Cenários possíveis:
+
+Apenas 1 candidato compatível:
+
+selecionar automaticamente
+
+status_validacao = MULTIPLOS_MATCHES_RESOLVIDO_SEMANTICAMENTE
+
+Mais de 1 candidato compatível:
+
+ordenar por overlap_ratio desc
+
+se empate técnico → não decidir automaticamente
+
+status_validacao = MULTIPLOS_MATCHES_AMBIGUO
+
+exigir revisão humana no frontend
+
+Nenhum candidato compatível:
+
+tratar como não aplicável à atividade da empresa
+
+aplicar REGRA A (fallback)
+
+status_validacao = NAO_APLICAVEL_A_ATIVIDADE
+
+⚠️ Importante:
+A existência do NCM na tabela normativa não implica aplicabilidade automática à atividade econômica da empresa.
+
+Auditoria (obrigatória)
+
+Para cada execução:
+
+registrar em validation_runs:
+
+user_id
+
+company_id
+
+ncm_nbs
+
+status_validacao
+
+resultado_final
+
+trilha_decisao contendo:
+
+empresa_semantic_key
+
+candidatos e suas semantic_keys
+
+overlap_count e overlap_ratio por candidato
+
+decisão final ou motivo de fallback
+
+Performance esperada (alvo)
+
+REGRA A / B1: < 0.2s
+
+REGRA B2 completa: < 0.05s por NCM
+
+Processamento em lote: centenas de NCMs em segundos
+
+Frontend React + Vite
+
+Comportamento esperado:
+
+Validação em massa sem timeout
+
+Exibir status_validacao por produto
+
+Quando status = MULTIPLOS_MATCHES_AMBIGUO:
+
+permitir override manual
+
+exigir justificativa
+
+salvar override em validation_runs
+
+Entregáveis esperados do Cursor
+
+Reescrita completa do motor validar_classificacao_tributaria
+
+Implementação do módulo de Super Chaves Semânticas
+
+Atualização da enumeração de status_validacao
+
+Atualização do fluxo Validate-All (sem IA síncrona)
+
+Testes unitários cobrindo:
+
+fallback normativo
+
+match único
+
+múltiplos compatíveis
+
+nenhum compatível
+
+Diagrama do novo fluxo otimizado
+
+Observação final
+A IA pode existir futuramente apenas como:
+
+ferramenta assíncrona de enriquecimento semântico,
+
+sugestão para revisão humana,
+
+ou treinamento de dicionários.
+
+Ela não participa do fluxo crítico de validação em lote.

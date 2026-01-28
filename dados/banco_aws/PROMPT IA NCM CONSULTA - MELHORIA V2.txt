@@ -1,0 +1,200 @@
+PROMPT FINAL PARA O CURSOR — RTC BUFON & FRASSON
+POPUP GLOBAL (EMPRESA) + PERSISTÊNCIA DE ESCOLHAS + VALIDAÇÃO ULTRA RÁPIDA
+BACKEND NODE.JS + FRONTEND REACT + POSTGRES AURORA/RDS
+
+Contexto
+Sistema RTC BUFON & FRASSON — Reforma Tributária — Planejamento Tributário.
+Stack:
+- PostgreSQL (Aurora/RDS)
+- Backend Node.js
+- Frontend React + Vite
+
+Problema
+Validate-all está demorado quando existem NCMs com 2+ matches em ncm_tributacao_rtc.
+Precisamos otimizar removendo decisões pesadas e evitando múltiplos popups.
+
+Novo modelo (requisito)
+1) Quando houver NCM com 2+ matches:
+   - NÃO abrir popup por NCM.
+   - Consolidar globalmente todas as DESCRIÇÕES REDUZIDAS envolvidas (deduplicadas).
+2) Exibir 1 popup global para a empresa:
+   - usuário seleciona (multi-select) quais DESCRIÇÕES REDUZIDAS são compatíveis com a atividade da empresa.
+3) Persistir essa escolha no banco para não pedir novamente.
+4) Após a escolha, o backend aplica automaticamente para todos os NCMs pendentes:
+   - se um NCM tiver candidatos cuja descricao_reduzida esteja na lista selecionada -> aplica (com critério determinístico)
+   - se não houver nenhum candidato compatível com as descrições escolhidas -> aplicar REGRA A (fallback)
+
+Tabelas existentes (inalteradas)
+- companies
+- ncm_tributacao_rtc
+- products
+- users
+- user_companies
+- validation_runs
+
+Nova tabela necessária (criar no banco)
+company_descricao_reduzida_preferences
+
+Objetivo:
+Persistir as descrições reduzidas aprovadas pelo usuário para cada empresa.
+
+DDL sugerido:
+- id (PK, varchar)
+- companyId (FK → companies.id)
+- descricao_reduzida (text)
+- isAllowed (boolean default true)
+- createdAt (timestamp default now)
+- updatedAt (timestamp default now)
+
+Constraints:
+- UNIQUE(companyId, descricao_reduzida)
+
+Observação:
+Armazenar apenas as que o usuário marcou como compatíveis (isAllowed=true).
+Opcionalmente, guardar as rejeitadas com isAllowed=false para auditoria e evitar re-pergunta.
+
+Status de validação
+- DEFAULT_NAO_CONSTA
+- UNICO_MATCH
+- PENDENTE_POPUP_GLOBAL
+- APLICADO_POR_PREFERENCIAS_EMPRESA
+- FALLBACK_POR_NAO_COMPATIVEL_COM_PREFERENCIAS
+- PREFERENCIAS_SALVAS
+
+REGRA A — Fallback normativo
+Aplicar quando:
+- NCM não consta (0 matches)
+OU
+- NCM tem matches, mas nenhuma descricao_reduzida do NCM está dentro das preferências da empresa
+
+Valores fixos (inalterados):
+- cst = 001
+- cclass_trib = 000001
+- descricao_reduzida = Tributação Normal
+- reducao_ibs = 0.00
+- reducao_cbs = 0.00
+- anexo = Sem Anexo
+- legislacao = Lcp 214 - Art. 4
+- hiperlink = https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art4
+
+REGRA B1 — Match único
+Condição:
+- 1 match em ncm_tributacao_rtc
+Ação:
+- aplicar automaticamente
+
+REGRA B2 — 2+ matches (tratamento novo, sem popup por NCM)
+Condição:
+- 2+ matches em ncm_tributacao_rtc para o mesmo NCM
+
+Ação:
+- não decidir no momento (fase 1)
+- apenas coletar descricao_reduzida de todos os candidatos (deduplicar globalmente)
+
+Fluxo validate-all (2 fases + popup global)
+
+FASE 1 — Execução rápida (sem popup)
+Endpoint:
+POST /api/products/validate-all
+
+Objetivo:
+- Validar automaticamente tudo que der (0 matches -> Regra A | 1 match -> B1)
+- Identificar NCMs pendentes (2+ matches)
+- Consolidar descricoes_reduzidas pendentes (deduplicadas)
+- Consultar preferências já existentes da empresa e tentar resolver automaticamente sem popup
+
+Passos detalhados:
+1) Buscar todos os NCMs únicos pendentes nos products da empresa (cst/cclass_trib nulos).
+2) Para cada NCM:
+   - buscar candidatos em ncm_tributacao_rtc
+   - se 0: aplicar Regra A (update único por NCM)
+   - se 1: aplicar B1 (update único por NCM)
+   - se 2+:
+       a) tentar resolver usando preferências salvas:
+          - carregar lista preferida da empresa (descricao_reduzida) da tabela company_descricao_reduzida_preferences
+          - filtrar candidatos cujo descricao_reduzida esteja nas preferências (isAllowed=true)
+          - se resultar em 1 candidato -> aplicar (A + auditoria = APLICADO_POR_PREFERENCIAS_EMPRESA)
+          - se resultar em 0 -> não aplicar agora e marcar como pendente (ou aplicar fallback direto se quiser agressivo)
+          - se resultar em 2+ -> marcar como pendente
+       b) coletar descricao_reduzida dos candidatos para lista global do popup (deduplicada)
+
+3) Resposta da FASE 1:
+- se não houver pendências, retornar conclusão final.
+- se houver pendências:
+  retornar status = PENDENTE_POPUP_GLOBAL e enviar:
+  - lista_global_descricoes_reduzidas (deduplicada)
+  - quantidade de NCMs pendentes
+  - opcional: contagem por descricao_reduzida (para o usuário ver quais aparecem mais)
+
+Formato de resposta pendente:
+{
+  "status": "PENDENTE_POPUP_GLOBAL",
+  "companyId": "...",
+  "pendingNcmsCount": 12,
+  "descricoes_reduzidas": [
+    { "descricao_reduzida": "Descricao A", "count": 9 },
+    { "descricao_reduzida": "Descricao B", "count": 4 }
+  ]
+}
+
+POPUP GLOBAL (frontend)
+- Um único modal para a empresa
+- Multi-select (checkbox) das descricoes_reduzidas
+- Mensagem: “Marque as descrições compatíveis com a atividade da empresa”
+- Botões: Salvar e Continuar / Cancelar
+Regras:
+- Se usuário marcar nenhuma, ainda assim pode salvar (lista vazia). Isso fará com que os NCMs pendentes caiam em fallback Regra A.
+
+FASE 2 — Salvar preferências e finalizar validação pendente
+Endpoint:
+POST /api/products/save-preferences-and-apply
+
+Payload:
+{
+  "companyId": "...",
+  "selectedDescricoesReduzidas": ["Descricao A", "Descricao C"]
+}
+
+Comportamento do backend:
+1) Persistir preferências na tabela company_descricao_reduzida_preferences:
+   - upsert por (companyId, descricao_reduzida)
+   - set isAllowed=true para selecionadas
+   - opcional: set isAllowed=false para as não selecionadas que estavam no popup (para memorizar rejeição)
+2) Reprocessar apenas os NCMs pendentes (2+ matches) e aplicar:
+   - filtrar candidatos por descricao_reduzida ∈ selecionadas
+   - se 1 candidato: aplicar esse candidato
+   - se 2+ candidatos ainda: aplicar critério determinístico (ORDER BY id ASC LIMIT 1) e registrar que foi empate
+   - se 0 candidatos: aplicar REGRA A (fallback)
+3) Atualizar products com UPDATE único por NCM:
+   UPDATE products SET ... WHERE companyId=$X AND cod_ncm=$Y AND (cst IS NULL OR cclass_trib IS NULL);
+4) Registrar auditoria (validation_runs) para cada NCM processado com:
+   - total_matches
+   - candidatos
+   - preferencias_usadas (lista selecionada)
+   - regra aplicada (APLICADO_POR_PREFERENCIAS_EMPRESA ou FALLBACK_POR_NAO_COMPATIVEL_COM_PREFERENCIAS)
+
+Resultados esperados
+- Validate-all fica rápido (fase 1 retorna em segundos)
+- Popup aparece uma única vez (quando necessário)
+- Usuário decide uma vez por empresa e reaproveita nas próximas execuções
+- Na próxima validação, a maioria dos casos 2+ matches será resolvida automaticamente
+
+Entregáveis do Cursor
+1) Implementar tabela company_descricao_reduzida_preferences (DDL + migração)
+2) Refatorar validate-all para 2 fases e popup global
+3) Implementar endpoint save-preferences-and-apply
+4) Implementar modal global multi-select no React
+5) Ajustar auditoria validation_runs para registrar preferências e resultado
+6) Testes:
+   - sem matches -> fallback
+   - match único -> automático
+   - 2+ matches com preferências -> aplica
+   - 2+ matches sem preferências -> retorna popup global
+   - salvar preferências vazias -> todos pendentes viram fallback
+   - empate após filtro -> critério determinístico e auditoria
+
+IMPORTANTE
+Não renomear tabelas/colunas existentes:
+companies, ncm_tributacao_rtc, products, users, user_companies, validation_runs.
+A nova tabela deve seguir exatamente o nome:
+company_descricao_reduzida_preferences.

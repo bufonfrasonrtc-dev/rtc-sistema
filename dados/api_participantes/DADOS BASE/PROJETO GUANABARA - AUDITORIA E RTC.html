@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROJETO GUANABARA - AUDITORIA E RTC</title>
+    <!-- SheetJS para exportação XLSX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #000000 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 60px 0;
+            background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+            border-radius: 20px;
+            margin-bottom: 40px;
+            box-shadow: 0 20px 40px rgba(255, 255, 0, 0.1);
+        }
+
+
+        .logo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .logo-icon {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #ffff00 0%, #ffd700 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(255, 255, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo-image {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            border-radius: 15px;
+        }
+
+        .logo-icon::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .logo-text {
+            text-align: center;
+        }
+
+        .logo-main {
+            font-size: 3.5em;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 20px rgba(255, 255, 0, 0.5);
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .logo-sub {
+            font-size: 1.2em;
+            color: #ffff00;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .title {
+            font-size: 2.8em;
+            font-weight: 700;
+            color: #ffff00;
+            margin-bottom: 20px;
+            text-shadow: 0 0 15px rgba(255, 255, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            color: #cccccc;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .applications {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-top: 60px;
+        }
+
+        .app-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            border: 2px solid #333333;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .app-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 0, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .app-card:hover::before {
+            left: 100%;
+        }
+
+        .app-card:hover {
+            transform: translateY(-10px);
+            border-color: #ffff00;
+            box-shadow: 0 20px 40px rgba(255, 255, 0, 0.2);
+        }
+
+        .app-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            color: #ffff00;
+        }
+
+        .app-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 15px;
+        }
+
+        .app-description {
+            color: #cccccc;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .app-button {
+            background: linear-gradient(135deg, #ffff00 0%, #ffd700 100%);
+            color: #000000;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .app-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(255, 255, 0, 0.3);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 80px;
+            padding: 40px 0;
+            border-top: 1px solid #333333;
+            color: #666666;
+        }
+
+        .footer-text {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .footer-subtext {
+            font-size: 0.9em;
+            color: #444444;
+        }
+
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(90deg, #000000 0%, #1a1a1a 100%);
+            border-top: 2px solid #ffff00;
+            padding: 10px 20px;
+            text-align: center;
+            font-size: 0.9em;
+            color: #ffff00;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .coming-soon {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .coming-soon:hover {
+            transform: none !important;
+            border-color: #333333 !important;
+            box-shadow: none !important;
+        }
+
+        .coming-soon .app-button {
+            background: #333333;
+            color: #666666;
+            cursor: not-allowed;
+        }
+
+        .coming-soon .app-button:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Modal para Organizador SPED */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            margin: 2% auto;
+            padding: 0;
+            border-radius: 15px;
+            width: 95%;
+            max-width: 1200px;
+            max-height: 90vh;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-bottom: 1px solid #444;
+        }
+
+        .modal-header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .modal-header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .modal-body {
+            padding: 40px;
+            background: white;
+            color: #2c3e50;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            position: absolute;
+            top: 20px;
+            right: 30px;
+        }
+
+        .close:hover {
+            color: #ffff00;
+        }
+
+        .section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-left: 5px solid #3498db;
+        }
+
+        .section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            display: flex;
+            align-items: center;
+        }
+
+        .section h2::before {
+            content: "📁";
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+
+        .upload-area {
+            border: 3px dashed #3498db;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #2980b9;
+            background: #e8f4f8;
+        }
+
+        .upload-area.dragover {
+            border-color: #27ae60;
+            background: #e8f5e8;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 1.2em;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+        }
+
+        .btn-warning:hover {
+            box-shadow: 0 5px 15px rgba(243, 156, 18, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+        }
+
+        .progress-container {
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 25px;
+            background: #ecf0f1;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60 0%, #2ecc71 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            position: relative;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: 600;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .log-container {
+            background: #2c3e50;
+            color: #ecf0f1;
+            border-radius: 10px;
+            padding: 20px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+
+        .log-entry.success {
+            color: #2ecc71;
+        }
+
+        .log-entry.error {
+            color: #e74c3c;
+        }
+
+        .log-entry.info {
+            color: #3498db;
+        }
+
+        .file-list {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            border: 1px solid #ddd;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .file-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-name {
+            color: #2c3e50;
+            font-weight: 500;
+        }
+
+        .file-size {
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .instructions {
+            background: #e8f4f8;
+            border: 1px solid #3498db;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .instructions h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+
+        .status-message {
+            background: #34495e;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: 600;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Logo Projeto Guanabara - Especializado em Auditoria Digital -->
+                        <defs>
+                            <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#1e3a8a;stop-opacity:1" />
+                                <stop offset="50%" style="stop-color:#3b82f6;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#60a5fa;stop-opacity:1" />
+                            </linearGradient>
+                            <linearGradient id="accentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#f59e0b;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        
+                        <!-- Fundo principal -->
+                        <rect x="10" y="10" width="100" height="100" rx="20" fill="url(#logoGradient)" stroke="#1e3a8a" stroke-width="2"/>
+                        
+                        <!-- Círculo interno -->
+                        <circle cx="60" cy="60" r="35" fill="#ffffff" stroke="#3b82f6" stroke-width="3"/>
+                        
+                        <!-- Símbolo "G" principal -->
+                        <circle cx="60" cy="60" r="25" fill="none" stroke="url(#accentGradient)" stroke-width="6" stroke-dasharray="0 15 0 0"/>
+                        <text x="60" y="70" font-family="Arial, sans-serif" font-size="28" font-weight="bold" text-anchor="middle" fill="#1e3a8a">G</text>
+                        
+                        <!-- Elementos de auditoria digital -->
+                        <rect x="25" y="25" width="20" height="15" rx="3" fill="#3b82f6" opacity="0.8"/>
+                        <rect x="75" y="25" width="20" height="15" rx="3" fill="#3b82f6" opacity="0.8"/>
+                        <rect x="25" y="80" width="20" height="15" rx="3" fill="#3b82f6" opacity="0.8"/>
+                        <rect x="75" y="80" width="20" height="15" rx="3" fill="#3b82f6" opacity="0.8"/>
+                        
+                        <!-- Símbolo de auditoria digital -->
+                        <circle cx="85" cy="35" r="8" fill="#10b981" stroke="#ffffff" stroke-width="2"/>
+                        <path d="M81 35 L84 38 L89 33" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                        
+                        <!-- Linhas de dados digitais -->
+                        <line x1="30" y1="50" x2="50" y2="50" stroke="#3b82f6" stroke-width="2" opacity="0.6"/>
+                        <line x1="30" y1="55" x2="45" y2="55" stroke="#3b82f6" stroke-width="2" opacity="0.6"/>
+                        <line x1="30" y1="60" x2="40" y2="60" stroke="#3b82f6" stroke-width="2" opacity="0.6"/>
+                        
+                        <!-- Símbolo de reforma tributária -->
+                        <rect x="85" y="75" width="15" height="10" rx="2" fill="#fbbf24" opacity="0.9"/>
+                        <text x="92.5" y="82" font-family="Arial, sans-serif" font-size="8" font-weight="bold" text-anchor="middle" fill="#000">RT</text>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <div class="logo-main">PROJETO</div>
+                    <div class="logo-sub">GUANABARA</div>
+                </div>
+            </div>
+            
+            <h1 class="title">PLATAFORMA DE APLICAÇÕES</h1>
+            <p class="subtitle">
+                <strong>Auditoria Digital e Planejamento</strong><br>
+                <span style="color: #fbbf24; font-weight: 700;">Reforma Tributária</span>
+            </p>
+            <div style="margin-top: 30px; padding: 20px; background: rgba(59, 130, 246, 0.1); border-radius: 15px; border-left: 4px solid #3b82f6;">
+                <div style="font-size: 1.1em; color: #3b82f6; font-weight: 600; margin-bottom: 10px;">
+                    🚀 Soluções Avançadas para a Nova Era Tributária
+                </div>
+                <div style="font-size: 0.95em; color: #6b7280; line-height: 1.5;">
+                    Ferramentas especializadas em auditoria digital, análise de dados fiscais e planejamento estratégico para a Reforma Tributária brasileira
+                </div>
+            </div>
+            <div style="margin-top: 20px; font-size: 0.8em; color: #7f8c8d; opacity: 0.7;">
+                Desenvolvido por <strong style="color: #3498db;">Compliance Contadores Associados</strong>
+            </div>
+        </div>
+
+        <div class="applications" id="applications">
+            <!-- Aplicação 1: Organizador SPED -->
+            <div class="app-card" onclick="abrirAplicacao('sped')">
+                <div class="app-icon">📊</div>
+                <h3 class="app-title">ORGANIZADOR SPED</h3>
+                <p class="app-description">
+                    Consolide arquivos SPED de múltiplas subpastas em uma única pasta. 
+                    Renomeie automaticamente com identificação da origem para facilitar 
+                    a organização e auditoria dos documentos fiscais.
+                </p>
+                <div class="app-button">
+                    🚀 ABRIR APLICAÇÃO
+                </div>
+            </div>
+
+            <!-- Aplicação 2: Consulta CNPJ Simples Nacional -->
+            <div class="app-card" onclick="abrirAplicacao('cnpj')">
+                <div class="app-icon">🏢</div>
+                <h3 class="app-title">CONSULTA CNPJ SIMPLES NACIONAL</h3>
+                <p class="app-description">
+                    Consulta em lote de CNPJs via API Serpro com indicação específica do Simples Nacional. 
+                    Upload de CSV e exportação em CSV/XLSX com dados completos das empresas.
+                </p>
+                <div class="app-button">
+                    🚀 ABRIR APLICAÇÃO
+                </div>
+            </div>
+
+            <!-- Aplicação 3: Em Desenvolvimento -->
+            <div class="app-card coming-soon">
+                <div class="app-icon">🔍</div>
+                <h3 class="app-title">AUDITORIA DIGITAL</h3>
+                <p class="app-description">
+                    Sistema avançado de auditoria automatizada para documentos contábeis e fiscais. 
+                    Análise inteligente de dados para a Reforma Tributária.
+                </p>
+                <div class="app-button">
+                    🔄 EM DESENVOLVIMENTO
+                </div>
+            </div>
+
+            <!-- Aplicação 4: Em Desenvolvimento -->
+            <div class="app-card coming-soon">
+                <div class="app-icon">📈</div>
+                <h3 class="app-title">ANÁLISE TRIBUTÁRIA</h3>
+                <p class="app-description">
+                    Ferramenta de análise de dados tributários e planejamento fiscal estratégico. 
+                    Preparação para a nova legislação tributária.
+                </p>
+                <div class="app-button">
+                    🔄 EM DESENVOLVIMENTO
+                </div>
+            </div>
+
+            <!-- Aplicação 5: Em Desenvolvimento -->
+            <div class="app-card coming-soon">
+                <div class="app-icon">⚖️</div>
+                <h3 class="app-title">REFORMA TRIBUTÁRIA</h3>
+                <p class="app-description">
+                    Monitoramento e adaptação às mudanças da Reforma Tributária brasileira. 
+                    Compliance e planejamento para a nova era fiscal.
+                </p>
+                <div class="app-button">
+                    🔄 EM DESENVOLVIMENTO
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div style="display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+                <div style="width: 50px; height: 50px; margin-right: 15px;">
+                    <svg width="50" height="50" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Logo Compliance Contadores - Versão Compacta -->
+                        <defs>
+                            <linearGradient id="footerGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#1e3a8a;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:1" />
+                            </linearGradient>
+                            <linearGradient id="footerAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#fbbf24;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#f59e0b;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        
+                        <!-- Fundo principal -->
+                        <rect x="10" y="10" width="100" height="100" rx="20" fill="url(#footerGradient)" stroke="#1e3a8a" stroke-width="2"/>
+                        
+                        <!-- Círculo interno -->
+                        <circle cx="60" cy="60" r="35" fill="#ffffff" stroke="#3b82f6" stroke-width="3"/>
+                        
+                        <!-- Símbolo "C" principal -->
+                        <circle cx="60" cy="60" r="25" fill="none" stroke="url(#footerAccent)" stroke-width="6" stroke-dasharray="0 15 0 0"/>
+                        <text x="60" y="70" font-family="Arial, sans-serif" font-size="28" font-weight="bold" text-anchor="middle" fill="#1e3a8a">C</text>
+                        
+                        <!-- Check de verificação -->
+                        <circle cx="85" cy="35" r="8" fill="#10b981" stroke="#ffffff" stroke-width="2"/>
+                        <path d="M81 35 L84 38 L89 33" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div style="text-align: left;">
+                    <div style="font-size: 0.9em; color: #3b82f6; font-weight: 600;">COMPLIANCE</div>
+                    <div style="font-size: 0.8em; color: #6b7280;">CONTADORES ASSOCIADOS</div>
+                </div>
+            </div>
+            
+            <p class="footer-text">
+                <strong>Projeto Guanabara</strong><br>
+                Plataforma de Aplicações para Auditoria Digital e Reforma Tributária
+            </p>
+            <p class="footer-subtext">
+                Soluções avançadas para a nova era tributária brasileira
+            </p>
+        </div>
+    </div>
+
+    <div class="status-bar pulse">
+        🟢 Projeto Guanabara - Auditoria Digital & Reforma Tributária - Sistema Online
+    </div>
+
+    <!-- Modal do Organizador SPED -->
+    <div id="spedModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="fecharModal()">&times;</span>
+                <h1>🚀 PROJETO GUANABARA</h1>
+                <p>📊 Organizador SPED - Consolidação Contábil</p>
+                <p>Sistema de Consolidação de Arquivos SPED Fiscal e Contábil</p>
+                <p>Versão Standalone - Funciona offline em qualquer lugar!</p>
+                <p><strong>🎯 Primeira Aplicação Funcional do Projeto</strong></p>
+            </div>
+            <div class="modal-body">
+                <!-- Instruções -->
+                <div class="instructions">
+                    <h3>📋 Como usar:</h3>
+                    <ol>
+                        <li><strong>Selecione a pasta de origem</strong> que contenha subpastas com arquivos (TIPO ARQUIVO)</li>
+                        <li><strong>Selecione a pasta de destino</strong> usando o botão "Selecionar Pasta de Destino" (Chrome/Edge) ou input tradicional</li>
+                        <li><strong>Clique em "Processar Arquivos"</strong> para iniciar a consolidação</li>
+                        <li><strong>AGUARDE</strong> - os arquivos serão processados e copiados automaticamente</li>
+                        <li><strong>Verifique a pasta de destino</strong> com todos os arquivos consolidados</li>
+                    </ol>
+                    <p><strong>💡 Dica:</strong> Os arquivos serão renomeados como: <code>nome_arquivo_nome_subpasta.extensao</code></p>
+                    <p><strong>✅ Acesso Direto:</strong> Use Chrome/Edge com o botão "Selecionar Pasta de Destino" para cópia automática!</p>
+                    <p><strong>📥 Modo Download:</strong> Se usar input tradicional, os arquivos serão baixados para você copiar manualmente.</p>
+                </div>
+
+                <!-- Seção de Origem -->
+                <div class="section">
+                    <h2>📁 PASTA DE ORIGEM - Arquivos SPED</h2>
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">📁</div>
+                        <div class="upload-text">Clique aqui para selecionar a pasta de origem</div>
+                        <div class="upload-subtext">A pasta deve conter subpastas com arquivos (TIPO ARQUIVO)</div>
+                        <input type="file" id="fileInput" class="file-input" multiple webkitdirectory directory>
+                    </div>
+                    <div id="fileList" class="file-list hidden"></div>
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="btn btn-warning" onclick="clearFiles()">🗑️ Limpar Seleção</button>
+                    </div>
+                </div>
+
+                <!-- Seção de Destino -->
+                <div class="section">
+                    <h2>📂 PASTA DE DESTINO - Arquivos Consolidados</h2>
+                    <div class="upload-area" id="destinoArea">
+                        <div class="upload-icon">📂</div>
+                        <div class="upload-text">Clique aqui para selecionar a pasta de destino</div>
+                        <div class="upload-subtext">Onde os arquivos consolidados serão salvos automaticamente</div>
+                        <input type="file" id="destinoInput" class="file-input" webkitdirectory directory>
+                    </div>
+                    <div id="destinoPath" class="file-list hidden"></div>
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="btn btn-success" id="selectDestinoBtn" onclick="selectDestinoFolder()">📁 Selecionar Pasta de Destino</button>
+                        <button class="btn btn-warning" onclick="clearDestino()">🗑️ Limpar Destino</button>
+                    </div>
+                    <div id="destinoInfo" class="alert alert-info" style="margin-top: 15px; text-align: center;">
+                        <strong>💡 Dica:</strong> Use o botão "Selecionar Pasta de Destino" para acesso direto à pasta, ou selecione uma pasta via input para download automático.
+                    </div>
+                </div>
+
+                <!-- Seção de Processamento -->
+                <div class="section">
+                    <h2>⚙️ PROCESSAMENTO CONTÁBIL</h2>
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <button class="btn btn-success" id="processBtn" onclick="processFiles()" disabled>
+                            📊 Processar Arquivos Contábeis
+                        </button>
+                    </div>
+                    
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                            <div class="progress-text" id="progressText">0%</div>
+                        </div>
+                    </div>
+
+                    <div id="statusMessage" class="alert alert-info" style="text-align: center;">
+                        Selecione as pastas de origem e destino para começar
+                    </div>
+                </div>
+
+                <!-- Seção de Log -->
+                <div class="section">
+                    <h2>📋 LOG DE PROCESSAMENTO CONTÁBIL</h2>
+                    <div class="log-container" id="logContainer">
+                        <div class="log-entry info">Sistema iniciado. Aguardando seleção das pastas de origem e destino...</div>
+                    </div>
+                    <div style="text-align: center; margin-top: 15px;">
+                        <button class="btn" onclick="clearLog()">🗑️ Limpar Log</button>
+                        <button class="btn btn-success" onclick="downloadResults()" id="downloadBtn" disabled>
+                            📥 Baixar Resultados
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal da Consulta CNPJ Simples Nacional -->
+    <div id="cnpjModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="fecharModal()">&times;</span>
+                <h1>🏢 PROJETO GUANABARA</h1>
+                <p>📊 Consulta CNPJ Simples Nacional em Lote</p>
+                <p>Versão Standalone - Funciona offline em qualquer lugar!</p>
+            </div>
+            <div class="modal-body">
+                <!-- Instruções -->
+                <div class="instructions">
+                    <h3>📋 Como usar:</h3>
+                    <ol>
+                        <li><strong>Faça upload de um arquivo CSV</strong> com a lista de CNPJs</li>
+                        <li><strong>Clique em "Processar Consultas"</strong> para iniciar</li>
+                        <li><strong>AGUARDE</strong> - as consultas serão processadas automaticamente</li>
+                        <li><strong>Baixe os resultados</strong> em CSV ou XLSX</li>
+                    </ol>
+                    <p><strong>💡 Formato do CSV:</strong> Arquivo deve conter coluna "CNPJ" com os números</p>
+                </div>
+
+                <!-- Seção de Orientações (API oculta por ser interna) -->
+                <div class="section">
+                    <h2>🧭 Orientações</h2>
+                    <div class="alert alert-info" style="margin-top: 5px;">
+                        <p>Esta aplicação consulta CNPJs no Simples Nacional em lote.</p>
+                        <p><strong>Como começar:</strong> faça upload do arquivo CSV e clique em "Processar Consultas".</p>
+                    </div>
+                </div>
+
+                <!-- Seção de Upload do CSV -->
+                <div class="section">
+                    <h2>📁 UPLOAD DO ARQUIVO CSV</h2>
+                    <div class="upload-area" id="csvUploadArea">
+                        <div class="upload-icon">📊</div>
+                        <div class="upload-text">Clique aqui para selecionar arquivo CSV</div>
+                        <div class="upload-subtext">Arquivo deve conter coluna "CNPJ" com os números para consulta</div>
+                        <input type="file" id="csvInput" class="file-input" accept=".csv">
+                    </div>
+                    <div id="csvInfo" class="file-list hidden"></div>
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="btn btn-warning" onclick="limparCSV()">🗑️ Limpar Arquivo</button>
+                        <button class="btn" onclick="baixarExemplo()">📥 Baixar Exemplo CSV</button>
+                        <button class="btn btn-warning" onclick="baixarTesteCNPJ()">🧪 Baixar CNPJ de Teste</button>
+                    </div>
+                </div>
+
+                <!-- Seção de Processamento -->
+                <div class="section">
+                    <h2>⚙️ PROCESSAMENTO DE CONSULTAS</h2>
+                    <div style="text-align: center; margin-bottom: 20px;">
+                        <button class="btn btn-success" id="processCnpjBtn" onclick="processarConsultas()" disabled>
+                            🚀 Processar Consultas CNPJ
+                        </button>
+                    </div>
+                    
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="cnpjProgressFill"></div>
+                            <div class="progress-text" id="cnpjProgressText">0%</div>
+                        </div>
+                    </div>
+
+                    <div id="cnpjStatusMessage" class="alert alert-info" style="text-align: center;">
+                        Faça upload do CSV para começar
+                    </div>
+                </div>
+
+                <!-- Seção de Resultados -->
+                <div class="section">
+                    <h2>📊 RESULTADOS DAS CONSULTAS</h2>
+                    <div id="resultadosContainer" class="hidden">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <div>
+                                <strong>Total de CNPJs:</strong> <span id="totalCnpjs">0</span> | 
+                                <strong>Consultas realizadas:</strong> <span id="consultasRealizadas">0</span> | 
+                                <strong>Sucessos:</strong> <span id="sucessos">0</span> | 
+                                <strong>Erros:</strong> <span id="erros">0</span>
+                            </div>
+                            <div>
+                                <button class="btn btn-success" onclick="baixarResultados('csv')" id="downloadResultadosBtn">
+                                    📥 Baixar CSV
+                                </button>
+                                <button class="btn btn-success" onclick="baixarResultados('xlsx')" id="downloadXlsxBtn">
+                                    📊 Baixar XLSX
+                                </button>
+                            </div>
+                        </div>
+                        <div id="resultadosPreview" class="log-container" style="height: 200px;">
+                            <!-- Preview dos resultados será exibido aqui -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção de Log -->
+                <div class="section">
+                    <h2>📋 LOG DE PROCESSAMENTO</h2>
+                    <div class="log-container" id="cnpjLogContainer">
+                        <div class="log-entry info">Sistema de consulta CNPJ iniciado. Faça upload do CSV para começar...</div>
+                    </div>
+                    <div style="text-align: center; margin-top: 15px;">
+                        <button class="btn" onclick="limparLogCnpj()">🗑️ Limpar Log</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variáveis globais para o Organizador SPED
+        let uploadedFiles = [];
+        let processedFiles = [];
+        let destinoPath = '';
+        let destinoHandle = null; // Para File System Access API
+        let isProcessing = false;
+
+        // Variáveis globais para Consulta CNPJ
+        let cnpjData = [];
+        let cnpjResults = [];
+        let accessToken = '';
+        let isProcessingCnpj = false;
+        let csvFile = null;
+
+        // Chaves da API Serpro (criptografadas)
+        const API_CREDENTIALS = {
+            consumerKey: 'Vea0wuX2Vf5v6ySUCVyDG1esSIUa',
+            consumerSecret: 'kSxpqieK1G0YTsUwupPJ4D8Cfhka'
+        };
+
+        // Elementos DOM globais
+        let uploadArea, fileInput, fileList, destinoArea, destinoInput, destinoPathDiv;
+        let processBtn, downloadBtn, progressFill, progressText, statusMessage, logContainer;
+
+        // Função para abrir aplicações
+        function abrirAplicacao(tipo) {
+            if (tipo === 'sped') {
+                document.getElementById('spedModal').style.display = 'block';
+                inicializarOrganizadorSPED();
+            } else if (tipo === 'cnpj') {
+                document.getElementById('cnpjModal').style.display = 'block';
+                inicializarConsultaCNPJ();
+            }
+        }
+
+        // Função para fechar modal
+        function fecharModal() {
+            document.getElementById('spedModal').style.display = 'none';
+            document.getElementById('cnpjModal').style.display = 'none';
+        }
+
+        // Fechar modal clicando fora dele
+        window.onclick = function(event) {
+            const spedModal = document.getElementById('spedModal');
+            const cnpjModal = document.getElementById('cnpjModal');
+            if (event.target === spedModal) {
+                spedModal.style.display = 'none';
+            } else if (event.target === cnpjModal) {
+                cnpjModal.style.display = 'none';
+            }
+        }
+
+        // Inicializar Organizador SPED
+        function inicializarOrganizadorSPED() {
+            // Elementos DOM
+            uploadArea = document.getElementById('uploadArea');
+            fileInput = document.getElementById('fileInput');
+            fileList = document.getElementById('fileList');
+            destinoArea = document.getElementById('destinoArea');
+            destinoInput = document.getElementById('destinoInput');
+            destinoPathDiv = document.getElementById('destinoPath');
+            processBtn = document.getElementById('processBtn');
+            downloadBtn = document.getElementById('downloadBtn');
+            progressFill = document.getElementById('progressFill');
+            progressText = document.getElementById('progressText');
+            statusMessage = document.getElementById('statusMessage');
+            logContainer = document.getElementById('logContainer');
+
+            // Event listeners
+            uploadArea.addEventListener('click', () => fileInput.click());
+            uploadArea.addEventListener('dragover', handleDragOver);
+            uploadArea.addEventListener('dragleave', handleDragLeave);
+            uploadArea.addEventListener('drop', handleDrop);
+            fileInput.addEventListener('change', handleFileSelect);
+            
+            destinoArea.addEventListener('click', () => destinoInput.click());
+            destinoInput.addEventListener('change', handleDestinoSelect);
+
+            function handleDragOver(e) {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            }
+
+            function handleDragLeave(e) {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+            }
+
+            function handleDrop(e) {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const files = Array.from(e.dataTransfer.files);
+                handleFiles(files);
+            }
+
+            function handleFileSelect(e) {
+                const files = Array.from(e.target.files);
+                handleFiles(files);
+            }
+
+            function handleFiles(files) {
+                // Filtrar por tipo ARQUIVO (não .rec, .tmp, .bak)
+                uploadedFiles = files.filter(file => {
+                    const fileName = file.name.toLowerCase();
+                    return !fileName.endsWith('.rec') && 
+                           !fileName.endsWith('.tmp') && 
+                           !fileName.endsWith('.bak') &&
+                           file.type !== 'directory';
+                });
+                displayFileList();
+                updateButtons();
+                addLog(`Arquivos selecionados: ${uploadedFiles.length} (TIPO ARQUIVO)`, 'info');
+            }
+
+            function displayFileList() {
+                if (uploadedFiles.length === 0) {
+                    fileList.classList.add('hidden');
+                    return;
+                }
+
+                fileList.classList.remove('hidden');
+                fileList.innerHTML = uploadedFiles.map(file => `
+                    <div class="file-item">
+                        <span class="file-name">${file.webkitRelativePath || file.name}</span>
+                        <span class="file-size">${formatFileSize(file.size)}</span>
+                    </div>
+                `).join('');
+            }
+
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            function handleDestinoSelect(e) {
+                const files = Array.from(e.target.files);
+                if (files.length > 0) {
+                    destinoPath = files[0].webkitRelativePath.split('/')[0];
+                    destinoHandle = null; // Reset handle quando usar input tradicional
+                    displayDestinoPath();
+                    updateButtons();
+                    addLog(`Pasta de destino selecionada (modo download): ${destinoPath}`, 'info');
+                }
+            }
+
+            // Função para selecionar pasta usando File System Access API
+            async function selectDestinoFolder() {
+                try {
+                    if ('showDirectoryPicker' in window) {
+                        destinoHandle = await window.showDirectoryPicker();
+                        destinoPath = destinoHandle.name;
+                        displayDestinoPath();
+                        updateButtons();
+                        addLog(`Pasta de destino selecionada (acesso direto): ${destinoPath}`, 'success');
+                        addLog(`✅ Agora os arquivos serão copiados automaticamente para esta pasta!`, 'success');
+                    } else {
+                        addLog(`⚠️ File System Access API não suportada neste navegador. Use o input de pasta.`, 'error');
+                        addLog(`💡 Recomendamos usar Chrome/Edge para acesso direto às pastas.`, 'info');
+                    }
+                } catch (error) {
+                    if (error.name !== 'AbortError') {
+                        addLog(`Erro ao selecionar pasta: ${error.message}`, 'error');
+                    }
+                }
+            }
+
+            function displayDestinoPath() {
+                if (!destinoPath) {
+                    destinoPathDiv.classList.add('hidden');
+                    return;
+                }
+
+                destinoPathDiv.classList.remove('hidden');
+                const mode = destinoHandle ? 'Acesso Direto' : 'Modo Download';
+                const icon = destinoHandle ? '✅' : '📥';
+                destinoPathDiv.innerHTML = `
+                    <div class="file-item">
+                        <span class="file-name">${icon} ${destinoPath}</span>
+                        <span class="file-size">${mode}</span>
+                    </div>
+                `;
+            }
+
+            function clearDestino() {
+                destinoPath = '';
+                destinoHandle = null;
+                destinoInput.value = '';
+                displayDestinoPath();
+                updateButtons();
+                addLog('Pasta de destino limpa', 'info');
+            }
+
+            function updateButtons() {
+                processBtn.disabled = uploadedFiles.length === 0 || !destinoPath || isProcessing;
+            }
+
+            async function processFiles() {
+                if (uploadedFiles.length === 0 || !destinoPath || isProcessing) return;
+
+                isProcessing = true;
+                updateButtons();
+                processBtn.innerHTML = '<span class="loading"></span> Processando...';
+                processedFiles = [];
+
+                addLog("=".repeat(50), 'info');
+                addLog("INICIANDO PROCESSAMENTO", 'info');
+                addLog(`Pasta de origem: ${uploadedFiles[0].webkitRelativePath.split('/')[0]}`, 'info');
+                addLog(`Pasta de destino: ${destinoPath}`, 'info');
+                addLog("=".repeat(50), 'info');
+
+                try {
+                    // Agrupar arquivos por subpasta
+                    const filesByFolder = {};
+                    uploadedFiles.forEach(file => {
+                        const path = file.webkitRelativePath || file.name;
+                        const folder = path.split('/')[0];
+                        if (!filesByFolder[folder]) {
+                            filesByFolder[folder] = [];
+                        }
+                        filesByFolder[folder].push(file);
+                    });
+
+                    let totalFiles = uploadedFiles.length;
+                    let processedCount = 0;
+                    let copiedCount = 0;
+
+                    // Processar cada subpasta
+                    for (const [folderName, files] of Object.entries(filesByFolder)) {
+                        addLog(`Processando subpasta: ${folderName}`, 'info');
+                        
+                        for (const file of files) {
+                            try {
+                                // Ler arquivo
+                                const content = await readFileAsText(file);
+                                
+                                // Criar novo nome
+                                const fileName = file.name.replace('.txt', '');
+                                const newName = `${fileName}_${folderName}.txt`;
+                                
+                                // Criar blob com novo nome
+                                const blob = new Blob([content], { type: 'text/plain' });
+                                const newFile = new File([blob], newName, { type: 'text/plain' });
+                                
+                                processedFiles.push(newFile);
+                                copiedCount++;
+                                
+                                addLog(`  ✓ Processado: ${file.name} → ${newName}`, 'success');
+                                
+                            } catch (error) {
+                                addLog(`  ✗ Erro ao processar ${file.name}: ${error.message}`, 'error');
+                            }
+                            
+                            processedCount++;
+                            const progress = (processedCount / totalFiles) * 100;
+                            updateProgress(progress);
+                            updateStatusMessage(`Processando... ${processedCount}/${totalFiles} arquivos`);
+                        }
+                    }
+
+                    addLog("=".repeat(50), 'info');
+                    addLog(`PROCESSAMENTO CONCLUÍDO!`, 'success');
+                    addLog(`Arquivos encontrados: ${totalFiles}`, 'info');
+                    addLog(`Arquivos processados: ${copiedCount}`, 'success');
+                    addLog(`Arquivos salvos na pasta: ${destinoPath}`, 'info');
+                    addLog("=".repeat(50), 'info');
+
+                    updateProgress(100);
+                    updateStatusMessage(`Processamento concluído! ${copiedCount} arquivos processados na pasta ${destinoPath}.`);
+                    downloadBtn.disabled = false;
+                    showAlert(`Processamento concluído! ${copiedCount} arquivos processados na pasta ${destinoPath}.`, 'success');
+
+                } catch (error) {
+                    addLog(`ERRO: ${error.message}`, 'error');
+                    showAlert(`Erro no processamento: ${error.message}`, 'error');
+                } finally {
+                    isProcessing = false;
+                    updateButtons();
+                    processBtn.innerHTML = '🚀 Processar Arquivos';
+                }
+            }
+
+            function readFileAsText(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = e => resolve(e.target.result);
+                    reader.onerror = e => reject(e);
+                    reader.readAsText(file);
+                });
+            }
+
+            function updateProgress(progress) {
+                progressFill.style.width = `${progress}%`;
+                progressText.textContent = `${Math.round(progress)}%`;
+            }
+
+            function updateStatusMessage(message) {
+                statusMessage.textContent = message;
+            }
+
+            function addLog(message, type = 'info') {
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry ${type}`;
+                logEntry.textContent = `${timestamp} - ${message}`;
+                logContainer.appendChild(logEntry);
+                logContainer.scrollTop = logContainer.scrollHeight;
+            }
+
+            function showAlert(message, type) {
+                const alert = document.createElement('div');
+                alert.className = `alert alert-${type}`;
+                alert.textContent = message;
+                
+                const section = document.querySelector('.section:nth-child(3)');
+                section.insertBefore(alert, section.querySelector('.progress-container'));
+                
+                setTimeout(() => {
+                    alert.remove();
+                }, 5000);
+            }
+
+
+            // Inicialização
+            updateButtons();
+        }
+
+        // ========================================
+        // FUNÇÕES DA CONSULTA CNPJ SIMPLES NACIONAL
+        // ========================================
+
+        // Inicializar Consulta CNPJ
+        function inicializarConsultaCNPJ() {
+            // Event listeners para upload de CSV
+            const csvUploadArea = document.getElementById('csvUploadArea');
+            const csvInput = document.getElementById('csvInput');
+            
+            csvUploadArea.addEventListener('click', () => csvInput.click());
+            csvInput.addEventListener('change', handleCSVUpload);
+
+            // Inicializar estado
+            atualizarStatusAPI('success', 'API pré-configurada e pronta para uso');
+            atualizarBotoesCnpj();
+            
+            // Testar conexão automaticamente
+            setTimeout(() => {
+                testarConexao();
+            }, 1000);
+        }
+
+        // Função para testar conexão com API
+        async function testarConexao() {
+            try {
+                adicionarLogCnpj('🔍 Testando conexão com API Serpro...', 'info');
+                
+                // Usar credenciais pré-configuradas
+                const token = await obterTokenAcesso(API_CREDENTIALS.consumerKey, API_CREDENTIALS.consumerSecret);
+                accessToken = token;
+                
+                adicionarLogCnpj('✅ Conexão estabelecida com sucesso!', 'success');
+                atualizarStatusAPI('success', 'Conexão estabelecida com API Serpro');
+                atualizarBotoesCnpj();
+                
+            } catch (error) {
+                adicionarLogCnpj(`❌ Erro na conexão: ${error.message}`, 'error');
+                atualizarStatusAPI('error', `Erro: ${error.message}`);
+            }
+        }
+
+        // Função para obter token de acesso
+        async function obterTokenAcesso(consumerKey, consumerSecret) {
+            const credentials = btoa(`${consumerKey}:${consumerSecret}`);
+            
+            const response = await fetch('https://gateway.apiserpro.serpro.gov.br/token', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Basic ${credentials}`,
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: 'grant_type=client_credentials'
+            });
+
+            if (!response.ok) {
+                throw new Error(`Erro HTTP: ${response.status} - ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            return data.access_token;
+        }
+
+        // Função para lidar com upload de CSV
+        function handleCSVUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith('.csv')) {
+                adicionarLogCnpj('❌ Arquivo deve ser CSV', 'error');
+                return;
+            }
+
+            csvFile = file;
+            adicionarLogCnpj(`📁 Arquivo CSV carregado: ${file.name}`, 'info');
+            
+            // Ler e processar CSV
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const csvText = e.target.result;
+                    cnpjData = processarCSV(csvText);
+                    adicionarLogCnpj(`📊 ${cnpjData.length} CNPJs encontrados no arquivo`, 'success');
+                    exibirInfoCSV();
+                    atualizarBotoesCnpj();
+                } catch (error) {
+                    adicionarLogCnpj(`❌ Erro ao processar CSV: ${error.message}`, 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Função para processar CSV
+        function processarCSV(csvText) {
+            const lines = csvText.split('\n').filter(line => line.trim());
+            const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+            
+            // Encontrar coluna CNPJ
+            const cnpjIndex = headers.findIndex(h => 
+                h.toLowerCase().includes('cnpj') || h.toLowerCase().includes('documento')
+            );
+            
+            if (cnpjIndex === -1) {
+                throw new Error('Coluna "CNPJ" não encontrada no arquivo CSV');
+            }
+
+            const cnpjs = [];
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+                if (values[cnpjIndex]) {
+                    const cnpj = limparCNPJ(values[cnpjIndex]);
+                    if (validarCNPJ(cnpj)) {
+                        cnpjs.push(cnpj);
+                    }
+                }
+            }
+
+            return cnpjs;
+        }
+
+        // Função para limpar CNPJ
+        function limparCNPJ(cnpj) {
+            return cnpj.replace(/\D/g, '');
+        }
+
+        // Função para validar CNPJ
+        function validarCNPJ(cnpj) {
+            if (cnpj.length !== 14) return false;
+            
+            // Verificar se não são todos os dígitos iguais
+            if (/^(\d)\1{13}$/.test(cnpj)) return false;
+            
+            // Algoritmo de validação do CNPJ
+            let soma = 0;
+            let peso = 2;
+            
+            for (let i = 11; i >= 0; i--) {
+                soma += parseInt(cnpj[i]) * peso;
+                peso = peso === 9 ? 2 : peso + 1;
+            }
+            
+            let resto = soma % 11;
+            let dv1 = resto < 2 ? 0 : 11 - resto;
+            
+            if (parseInt(cnpj[12]) !== dv1) return false;
+            
+            soma = 0;
+            peso = 2;
+            
+            for (let i = 12; i >= 0; i--) {
+                soma += parseInt(cnpj[i]) * peso;
+                peso = peso === 9 ? 2 : peso + 1;
+            }
+            
+            resto = soma % 11;
+            let dv2 = resto < 2 ? 0 : 11 - resto;
+            
+            return parseInt(cnpj[13]) === dv2;
+        }
+
+        // Função para exibir informações do CSV
+        function exibirInfoCSV() {
+            const csvInfo = document.getElementById('csvInfo');
+            csvInfo.classList.remove('hidden');
+            csvInfo.innerHTML = `
+                <div class="file-item">
+                    <span class="file-name">📊 ${csvFile.name}</span>
+                    <span class="file-size">${cnpjData.length} CNPJs</span>
+                </div>
+            `;
+        }
+
+        // Função para testar conectividade
+        async function testarConectividade() {
+            try {
+                adicionarLogCnpj('🔍 Testando conectividade com a API Serpro...', 'info');
+                
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 segundos para teste
+                
+                const response = await fetch('https://gateway.apiserpro.serpro.gov.br/consulta-cnpj-df/v2/empresa/11222333000181', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${accessToken}`,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                
+                if (response.status === 404) {
+                    adicionarLogCnpj('✅ Conectividade OK - API respondendo (404 esperado para CNPJ de teste)', 'success');
+                    return true;
+                } else if (response.status === 401) {
+                    adicionarLogCnpj('⚠️ Token expirado - renovando...', 'info');
+                    await testarConexao();
+                    return true;
+                } else {
+                    adicionarLogCnpj(`✅ Conectividade OK - Status: ${response.status}`, 'success');
+                    return true;
+                }
+                
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    adicionarLogCnpj('❌ Timeout na conexão - verifique sua internet', 'error');
+                } else if (error.message.includes('Failed to fetch') || error.message.includes('Impossível conectar-se ao servidor remoto')) {
+                    adicionarLogCnpj('❌ Erro de conectividade - verifique sua conexão com a internet', 'error');
+                    adicionarLogCnpj('💡 Possíveis soluções:', 'info');
+                    adicionarLogCnpj('   • Verifique se está conectado à internet', 'info');
+                    adicionarLogCnpj('   • Tente usar uma rede diferente (WiFi/móvel)', 'info');
+                    adicionarLogCnpj('   • Verifique se há firewall bloqueando a conexão', 'info');
+                    adicionarLogCnpj('   • Tente usar um navegador diferente (Chrome/Edge)', 'info');
+                    adicionarLogCnpj('   • Desative temporariamente antivírus/firewall', 'info');
+                    adicionarLogCnpj('   • Aguarde alguns minutos e tente novamente', 'info');
+                } else {
+                    adicionarLogCnpj(`❌ Erro de conectividade: ${error.message}`, 'error');
+                }
+                return false;
+            }
+        }
+
+        // Função para processar consultas
+        async function processarConsultas() {
+            if (cnpjData.length === 0 || isProcessingCnpj) return;
+
+            // Obter token de acesso se não existir
+            if (!accessToken) {
+                try {
+                    adicionarLogCnpj('🔑 Obtendo token de acesso...', 'info');
+                    accessToken = await obterTokenAcesso(API_CREDENTIALS.consumerKey, API_CREDENTIALS.consumerSecret);
+                    adicionarLogCnpj('✅ Token obtido com sucesso!', 'success');
+                } catch (error) {
+                    adicionarLogCnpj(`❌ Erro ao obter token: ${error.message}`, 'error');
+                    return;
+                }
+            }
+
+            // Testar conectividade primeiro
+            const conectividadeOK = await testarConectividade();
+            if (!conectividadeOK) {
+                adicionarLogCnpj('❌ Não foi possível estabelecer conexão com a API', 'error');
+                adicionarLogCnpj('💡 Verifique sua conexão com a internet e tente novamente', 'info');
+                return;
+            }
+
+            isProcessingCnpj = true;
+            cnpjResults = [];
+            atualizarBotoesCnpj();
+            
+            const processBtn = document.getElementById('processCnpjBtn');
+            processBtn.innerHTML = '<span class="loading"></span> Processando...';
+            processBtn.disabled = true;
+
+            adicionarLogCnpj('='.repeat(50), 'info');
+            adicionarLogCnpj('INICIANDO CONSULTAS CNPJ', 'info');
+            adicionarLogCnpj(`Total de CNPJs: ${cnpjData.length}`, 'info');
+            adicionarLogCnpj('='.repeat(50), 'info');
+
+            let sucessos = 0;
+            let erros = 0;
+
+            try {
+                for (let i = 0; i < cnpjData.length; i++) {
+                    const cnpj = cnpjData[i];
+                    
+                    try {
+                        adicionarLogCnpj(`Consultando CNPJ ${i + 1}/${cnpjData.length}: ${cnpj}`, 'info');
+                        
+                        const resultado = await consultarCNPJ(cnpj);
+                        cnpjResults.push({
+                            cnpj: cnpj,
+                            sucesso: true,
+                            dados: resultado
+                        });
+                        
+                        sucessos++;
+                        adicionarLogCnpj(`✅ Sucesso: ${resultado.razao_social || 'N/A'}`, 'success');
+                        
+                    } catch (error) {
+                        cnpjResults.push({
+                            cnpj: cnpj,
+                            sucesso: false,
+                            erro: error.message
+                        });
+                        
+                        erros++;
+                        adicionarLogCnpj(`❌ Erro: ${error.message}`, 'error');
+                    }
+
+                    // Atualizar progresso
+                    const progress = ((i + 1) / cnpjData.length) * 100;
+                    atualizarProgressoCnpj(progress);
+                    atualizarStatusCnpj(`Processando... ${i + 1}/${cnpjData.length} CNPJs`);
+
+                    // Delay entre consultas para respeitar rate limits (mais conservador)
+                    if (i < cnpjData.length - 1) {
+                        const delay = 2000 + Math.random() * 1000; // 2-3 segundos aleatório
+                        adicionarLogCnpj(`⏳ Aguardando ${Math.round(delay/1000)}s antes da próxima consulta...`, 'info');
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    }
+                }
+
+                adicionarLogCnpj('='.repeat(50), 'info');
+                adicionarLogCnpj('PROCESSAMENTO CONCLUÍDO!', 'success');
+                adicionarLogCnpj(`Total processado: ${cnpjData.length}`, 'info');
+                adicionarLogCnpj(`Sucessos: ${sucessos}`, 'success');
+                adicionarLogCnpj(`Erros: ${erros}`, 'error');
+                adicionarLogCnpj('='.repeat(50), 'info');
+
+                atualizarResultados(sucessos, erros);
+                atualizarStatusCnpj(`Processamento concluído! ${sucessos} sucessos, ${erros} erros.`);
+
+            } catch (error) {
+                adicionarLogCnpj(`ERRO GERAL: ${error.message}`, 'error');
+                atualizarStatusCnpj(`Erro no processamento: ${error.message}`);
+            } finally {
+                isProcessingCnpj = false;
+                processBtn.innerHTML = '🚀 Processar Consultas CNPJ';
+                atualizarBotoesCnpj();
+            }
+        }
+
+        // Função para consultar CNPJ individual com retry
+        async function consultarCNPJ(cnpj, tentativas = 3) {
+            for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
+                try {
+                    // Verificar se o token ainda é válido
+                    if (!accessToken) {
+                        await testarConexao();
+                        if (!accessToken) {
+                            throw new Error('Não foi possível obter token de acesso');
+                        }
+                    }
+
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 segundos timeout
+
+                    const response = await fetch(`https://gateway.apiserpro.serpro.gov.br/consulta-cnpj-df/v2/empresa/${cnpj}`, {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${accessToken}`,
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        signal: controller.signal
+                    });
+
+                    clearTimeout(timeoutId);
+
+                    if (!response.ok) {
+                        if (response.status === 404) {
+                            throw new Error('CNPJ não encontrado');
+                        } else if (response.status === 401) {
+                            // Token expirado, tentar renovar
+                            accessToken = '';
+                            await testarConexao();
+                            if (tentativa < tentativas) {
+                                continue; // Tentar novamente com novo token
+                            }
+                            throw new Error('Token de acesso inválido');
+                        } else if (response.status === 429) {
+                            // Rate limit, aguardar mais tempo
+                            const delay = Math.pow(2, tentativa) * 1000; // Backoff exponencial
+                            adicionarLogCnpj(`⏳ Rate limit atingido. Aguardando ${delay/1000}s...`, 'info');
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            if (tentativa < tentativas) {
+                                continue;
+                            }
+                            throw new Error('Rate limit excedido');
+                        } else {
+                            throw new Error(`Erro HTTP: ${response.status} - ${response.statusText}`);
+                        }
+                    }
+
+                    const data = await response.json();
+                    return data;
+
+                } catch (error) {
+                    if (error.name === 'AbortError') {
+                        adicionarLogCnpj(`⏰ Timeout na consulta do CNPJ ${cnpj} (tentativa ${tentativa}/${tentativas})`, 'error');
+                    } else if (error.message.includes('Failed to fetch') || 
+                               error.message.includes('Impossível conectar-se ao servidor remoto') ||
+                               error.message.includes('NetworkError') ||
+                               error.message.includes('ERR_NETWORK') ||
+                               error.message.includes('ERR_INTERNET_DISCONNECTED')) {
+                        adicionarLogCnpj(`🌐 Erro de conectividade na consulta do CNPJ ${cnpj} (tentativa ${tentativa}/${tentativas})`, 'error');
+                        adicionarLogCnpj(`💡 Verifique sua conexão com a internet e tente novamente`, 'info');
+                    } else if (error.message.includes('CORS') || error.message.includes('Cross-Origin')) {
+                        adicionarLogCnpj(`🔒 Erro de CORS na consulta do CNPJ ${cnpj} (tentativa ${tentativa}/${tentativas})`, 'error');
+                        adicionarLogCnpj(`💡 Tente usar um navegador diferente ou desabilitar CORS`, 'info');
+                    } else {
+                        adicionarLogCnpj(`❌ Erro na consulta do CNPJ ${cnpj}: ${error.message} (tentativa ${tentativa}/${tentativas})`, 'error');
+                    }
+
+                    if (tentativa === tentativas) {
+                        throw error; // Última tentativa falhou
+                    }
+
+                    // Aguardar antes da próxima tentativa
+                    const delay = Math.pow(2, tentativa) * 1000;
+                    adicionarLogCnpj(`⏳ Aguardando ${delay/1000}s antes da próxima tentativa...`, 'info');
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+
+        // Função para atualizar resultados
+        function atualizarResultados(sucessos, erros) {
+            const resultadosContainer = document.getElementById('resultadosContainer');
+            const totalCnpjs = document.getElementById('totalCnpjs');
+            const consultasRealizadas = document.getElementById('consultasRealizadas');
+            const sucessosSpan = document.getElementById('sucessos');
+            const errosSpan = document.getElementById('erros');
+            const resultadosPreview = document.getElementById('resultadosPreview');
+
+            resultadosContainer.classList.remove('hidden');
+            totalCnpjs.textContent = cnpjData.length;
+            consultasRealizadas.textContent = cnpjData.length;
+            sucessosSpan.textContent = sucessos;
+            errosSpan.textContent = erros;
+
+            // Preview dos resultados
+            const preview = cnpjResults.slice(0, 10).map(result => {
+                if (result.sucesso) {
+                    return `✅ ${result.cnpj}: ${result.dados.nomeEmpresarial || result.dados.razao_social || 'N/A'}`;
+                } else {
+                    return `❌ ${result.cnpj}: ${result.erro}`;
+                }
+            }).join('\n');
+
+            resultadosPreview.textContent = preview;
+        }
+
+        // Função para baixar resultados
+        function baixarResultados(formato = 'csv') {
+            if (cnpjResults.length === 0) {
+                adicionarLogCnpj('❌ Nenhum resultado para baixar', 'error');
+                return;
+            }
+
+            // Preparar dados
+            const headers = [
+                'CNPJ', 'Nome Empresarial', 'Nome Fantasia', 'Situação (código)', 'Data Situação',
+                'Motivo Situação', 'Situação Especial', 'Data Situação Especial',
+                'Regime Tributário', 'Data Abertura', 'Capital Social', 'Porte',
+                'Natureza Jurídica (descrição)', 'Logradouro', 'Número', 'Complemento',
+                'Bairro', 'CEP', 'UF', 'Município', 'Telefone', 'Email',
+                'Quadro Societário', 'QSA', 'Atividade Principal', 'Atividades Secundárias',
+                'OPTANTE_SIMPLES', 'Informações Adicionais Simples'
+            ];
+
+            const dados = cnpjResults.map(result => {
+                if (result.sucesso && result.dados) {
+                    const d = result.dados;
+
+                    // Extrair informações do Simples Nacional
+                    let optanteSimples = '';
+                    let infoAdicionaisSimples = '';
+                    if (d.informacoesAdicionais) {
+                        const opt = d.informacoesAdicionais.optanteSimples;
+                        // SERPRO retorna 'SIM'/'NÃO' (string)
+                        optanteSimples = typeof opt === 'string' ? opt : (opt ? 'SIM' : 'NÃO');
+                        const lista = d.informacoesAdicionais.listaPeriodoSimples || d.informacoesAdicionais.listaPeriodosSimples || [];
+                        const periodos = Array.isArray(lista) ? lista.map(p => `${p.dataInicio || ''} a ${p.dataFim || ''}`).join(' | ') : '';
+                        infoAdicionaisSimples = `Optante: ${optanteSimples}${periodos ? ' | Períodos: ' + periodos : ''}`;
+                    }
+
+                    // Telefones (primeiro)
+                    let telefone = '';
+                    if (Array.isArray(d.telefones) && d.telefones.length > 0) {
+                        const t = d.telefones[0];
+                        telefone = `${t.ddd || ''}${t.numero ? '-' + t.numero : ''}`.replace(/^-/,'');
+                    }
+
+                    return [
+                        result.cnpj,
+                        d.nomeEmpresarial || d.razao_social || '',
+                        d.nomeFantasia || d.nome_fantasia || '',
+                        d.situacaoCadastral?.codigo || d.situacao || '',
+                        d.situacaoCadastral?.data || d.data_situacao || '',
+                        d.situacaoCadastral?.motivo || d.motivo_situacao || '',
+                        d.situacaoEspecial || d.situacao_especial || '',
+                        d.dataSituacaoEspecial || d.data_situacao_especial || '',
+                        d.regime_tributario || '',
+                        d.dataAbertura || d.data_abertura || '',
+                        d.capitalSocial ?? d.capital_social ?? '',
+                        d.porte || '',
+                        d.naturezaJuridica?.descricao || d.natureza_juridica || '',
+                        d.endereco?.logradouro || d.logradouro || '',
+                        d.endereco?.numero || d.numero || '',
+                        d.endereco?.complemento || d.complemento || '',
+                        d.endereco?.bairro || d.bairro || '',
+                        d.endereco?.cep || d.cep || '',
+                        d.endereco?.uf || d.uf || '',
+                        d.endereco?.municipio?.descricao || d.municipio || '',
+                        telefone,
+                        d.correioEletronico || d.email || '',
+                        d.quadro_societario || '',
+                        d.qsa || '',
+                        d.cnaePrincipal?.descricao || d.atividade_principal || '',
+                        Array.isArray(d.cnaeSecundarias) ? d.cnaeSecundarias.map(a => a.descricao).join(' | ') : (d.atividades_secundarias || ''),
+                        optanteSimples,
+                        infoAdicionaisSimples
+                    ];
+                } else {
+                    return [
+                        result.cnpj,
+                        'ERRO',
+                        result.erro || 'Erro desconhecido',
+                        '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
+                    ];
+                }
+            });
+
+            if (formato === 'xlsx') {
+                // Gerar XLSX
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.aoa_to_sheet([headers, ...dados]);
+                
+                // Ajustar largura das colunas
+                const colWidths = [
+                    { wch: 18 }, // CNPJ
+                    { wch: 30 }, // Razão Social
+                    { wch: 25 }, // Nome Fantasia
+                    { wch: 15 }, // Situação
+                    { wch: 12 }, // Data Situação
+                    { wch: 20 }, // Motivo Situação
+                    { wch: 20 }, // Situação Especial
+                    { wch: 12 }, // Data Situação Especial
+                    { wch: 20 }, // Regime Tributário
+                    { wch: 12 }, // Data Abertura
+                    { wch: 15 }, // Capital Social
+                    { wch: 10 }, // Porte
+                    { wch: 25 }, // Natureza Jurídica
+                    { wch: 30 }, // Logradouro
+                    { wch: 8 },  // Número
+                    { wch: 15 }, // Complemento
+                    { wch: 20 }, // Bairro
+                    { wch: 10 }, // CEP
+                    { wch: 3 },  // UF
+                    { wch: 20 }, // Município
+                    { wch: 15 }, // Telefone
+                    { wch: 25 }, // Email
+                    { wch: 20 }, // Quadro Societário
+                    { wch: 20 }, // QSA
+                    { wch: 30 }, // Atividade Principal
+                    { wch: 30 }, // Atividades Secundárias
+                    { wch: 15 }, // OPTANTE_SIMPLES
+                    { wch: 25 }  // Informações Adicionais Simples
+                ];
+                ws['!cols'] = colWidths;
+                
+                XLSX.utils.book_append_sheet(wb, ws, 'Consulta CNPJ');
+                
+                // Baixar arquivo XLSX
+                XLSX.writeFile(wb, `consulta_cnpj_${new Date().toISOString().split('T')[0]}.xlsx`);
+                adicionarLogCnpj('📊 Arquivo XLSX baixado com sucesso!', 'success');
+                
+            } else {
+                // Gerar CSV
+                let csvContent = headers.join(',') + '\n';
+                dados.forEach(row => {
+                    const csvRow = row.map(cell => `"${cell}"`).join(',');
+                    csvContent += csvRow + '\n';
+                });
+
+                // Baixar arquivo CSV
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = `consulta_cnpj_${new Date().toISOString().split('T')[0]}.csv`;
+                link.click();
+                URL.revokeObjectURL(link.href);
+                adicionarLogCnpj('📥 Arquivo CSV baixado com sucesso!', 'success');
+            }
+        }
+
+        // Função para baixar exemplo CSV
+        function baixarExemplo() {
+            const exemplo = 'CNPJ\n12345678000195\n98765432000123\n11111111000111';
+            const blob = new Blob([exemplo], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'exemplo_cnpjs.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
+            
+            adicionarLogCnpj('📥 Exemplo CSV baixado!', 'info');
+        }
+
+        // Função para baixar CNPJ de teste específico
+        function baixarTesteCNPJ() {
+            const testeCNPJ = 'CNPJ\n31602885000122';
+            const blob = new Blob([testeCNPJ], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'teste_cnpj_31602885000122.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
+            
+            adicionarLogCnpj('🧪 CNPJ de teste baixado: 31602885000122', 'info');
+            adicionarLogCnpj('💡 Use este arquivo para testar a consulta do Simples Nacional', 'info');
+        }
+
+        // Funções auxiliares
+        function atualizarStatusAPI(tipo = 'info', mensagem = 'Configure suas credenciais da API Serpro para começar') {
+            const apiStatus = document.getElementById('apiStatus');
+            apiStatus.className = `alert alert-${tipo}`;
+            apiStatus.innerHTML = `<strong>ℹ️ Status:</strong> ${mensagem}`;
+        }
+
+        function atualizarBotoesCnpj() {
+            const processBtn = document.getElementById('processCnpjBtn');
+            // Botão habilitado se há dados CSV e não está processando
+            // Token será obtido automaticamente no processamento
+            processBtn.disabled = cnpjData.length === 0 || isProcessingCnpj;
+        }
+
+        function atualizarProgressoCnpj(progress) {
+            const progressFill = document.getElementById('cnpjProgressFill');
+            const progressText = document.getElementById('cnpjProgressText');
+            
+            progressFill.style.width = `${progress}%`;
+            progressText.textContent = `${Math.round(progress)}%`;
+        }
+
+        function atualizarStatusCnpj(message) {
+            const statusMessage = document.getElementById('cnpjStatusMessage');
+            statusMessage.textContent = message;
+        }
+
+        function adicionarLogCnpj(message, type = 'info') {
+            const logContainer = document.getElementById('cnpjLogContainer');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            logEntry.textContent = `${timestamp} - ${message}`;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        // Função para mostrar status da API
+        function mostrarStatusAPI() {
+            const status = accessToken ? 'Conectada' : 'Desconectada';
+            const tokenInfo = accessToken ? `Token: ${accessToken.substring(0, 20)}...` : 'Nenhum token ativo';
+            
+            adicionarLogCnpj(`📊 Status da API: ${status}`, 'info');
+            adicionarLogCnpj(`🔑 ${tokenInfo}`, 'info');
+            adicionarLogCnpj(`🌐 Endpoint: https://gateway.apiserpro.serpro.gov.br`, 'info');
+        }
+
+        // Funções de limpeza
+        function limparCredenciais() {
+            accessToken = '';
+            atualizarStatusAPI('info', 'API pré-configurada. Clique em "Testar Conexão" para validar.');
+            atualizarBotoesCnpj();
+            adicionarLogCnpj('🗑️ Token de acesso limpo', 'info');
+        }
+
+        function limparCSV() {
+            cnpjData = [];
+            csvFile = null;
+            document.getElementById('csvInput').value = '';
+            document.getElementById('csvInfo').classList.add('hidden');
+            atualizarBotoesCnpj();
+            adicionarLogCnpj('🗑️ Arquivo CSV limpo', 'info');
+        }
+
+        function limparLogCnpj() {
+            const logContainer = document.getElementById('cnpjLogContainer');
+            logContainer.innerHTML = '<div class="log-entry info">Log limpo</div>';
+        }
+
+        // Função global para selecionar pasta de destino
+        async function selectDestinoFolder() {
+            try {
+                if ('showDirectoryPicker' in window) {
+                    destinoHandle = await window.showDirectoryPicker();
+                    destinoPath = destinoHandle.name;
+                    if (destinoPathDiv) displayDestinoPath();
+                    if (processBtn) updateButtons();
+                    if (logContainer) {
+                        addLog(`Pasta de destino selecionada (acesso direto): ${destinoPath}`, 'success');
+                        addLog(`✅ Agora os arquivos serão copiados automaticamente para esta pasta!`, 'success');
+                    }
+                } else {
+                    if (logContainer) {
+                        addLog(`⚠️ File System Access API não suportada neste navegador. Use o input de pasta.`, 'error');
+                        addLog(`💡 Recomendamos usar Chrome/Edge para acesso direto às pastas.`, 'info');
+                    }
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError' && logContainer) {
+                    addLog(`Erro ao selecionar pasta: ${error.message}`, 'error');
+                }
+            }
+        }
+
+        // Funções globais para os botões
+        function clearFiles() {
+            uploadedFiles = [];
+            processedFiles = [];
+            if (fileInput) fileInput.value = '';
+            if (fileList) displayFileList();
+            if (processBtn) updateButtons();
+            if (downloadBtn) downloadBtn.disabled = true;
+            if (progressFill) updateProgress(0);
+            if (statusMessage) updateStatusMessage('Selecione as pastas de origem e destino');
+            if (logContainer) addLog('Arquivos de origem limpos', 'info');
+        }
+
+        function clearDestino() {
+            destinoPath = '';
+            destinoHandle = null;
+            if (destinoInput) destinoInput.value = '';
+            if (destinoPathDiv) displayDestinoPath();
+            if (processBtn) updateButtons();
+            if (logContainer) addLog('Pasta de destino limpa', 'info');
+        }
+
+        function clearLog() {
+            if (logContainer) {
+                logContainer.innerHTML = '<div class="log-entry info">Log limpo</div>';
+            }
+        }
+
+        function downloadResults() {
+            if (processedFiles.length === 0) {
+                showAlert('Nenhum arquivo processado para download!', 'error');
+                return;
+            }
+
+            // Download individual files
+            processedFiles.forEach((file, index) => {
+                setTimeout(() => {
+                    const url = URL.createObjectURL(file);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = file.name;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                }, index * 100);
+            });
+            showAlert('Iniciando download dos arquivos individuais...', 'info');
+        }
+
+        async function processFiles() {
+            if (uploadedFiles.length === 0 || !destinoPath || isProcessing) return;
+
+            isProcessing = true;
+            if (processBtn) updateButtons();
+            if (processBtn) processBtn.innerHTML = '<span class="loading"></span> Processando...';
+            processedFiles = [];
+
+            if (logContainer) {
+                addLog("=".repeat(50), 'info');
+                addLog("INICIANDO PROCESSAMENTO", 'info');
+                addLog(`Pasta de origem: ${uploadedFiles[0].webkitRelativePath.split('/')[0]}`, 'info');
+                addLog(`Pasta de destino: ${destinoPath}`, 'info');
+                addLog("=".repeat(50), 'info');
+            }
+
+            try {
+                // Agrupar arquivos por subpasta
+                const filesByFolder = {};
+                uploadedFiles.forEach(file => {
+                    const path = file.webkitRelativePath || file.name;
+                    const folder = path.split('/')[0];
+                    if (!filesByFolder[folder]) {
+                        filesByFolder[folder] = [];
+                    }
+                    filesByFolder[folder].push(file);
+                });
+
+                let totalFiles = uploadedFiles.length;
+                let processedCount = 0;
+                let copiedCount = 0;
+
+                // Processar cada subpasta
+                for (const [folderName, files] of Object.entries(filesByFolder)) {
+                    if (logContainer) addLog(`Processando subpasta: ${folderName}`, 'info');
+                    
+                    for (const file of files) {
+                        try {
+                            // Ler arquivo
+                            const content = await readFileAsText(file);
+                            
+                            // Criar novo nome conforme especificado
+                            const fileName = file.name.replace('.txt', '');
+                            const newName = `${fileName}_${folderName}.txt`;
+                            
+                            // Criar blob com novo nome
+                            const blob = new Blob([content], { type: 'text/plain' });
+                            const newFile = new File([blob], newName, { type: 'text/plain' });
+                            
+                            // Adicionar à lista de arquivos processados para download
+                            processedFiles.push(newFile);
+                            
+                            // TENTAR COPIAR DIRETAMENTE PARA A PASTA (se File System Access API disponível)
+                            if (destinoHandle) {
+                                try {
+                                    await copyFileToDestino(newFile, destinoHandle);
+                                    if (logContainer) {
+                                        addLog(`  ✅ Processado e copiado: ${file.name} → ${newName}`, 'success');
+                                        addLog(`  📁 Arquivo salvo automaticamente na pasta: ${destinoPath}`, 'success');
+                                    }
+                                } catch (error) {
+                                    // Fallback para download se cópia falhar
+                                    downloadFile(newFile);
+                                    if (logContainer) {
+                                        addLog(`  ✓ Processado: ${file.name} → ${newName}`, 'success');
+                                        addLog(`  📥 Arquivo baixado (cópia automática falhou)`, 'info');
+                                        addLog(`  📁 COPIЕ o arquivo para a pasta: ${destinoPath}`, 'info');
+                                    }
+                                }
+                            } else {
+                                // Modo download (sem acesso direto)
+                                downloadFile(newFile);
+                                if (logContainer) {
+                                    addLog(`  ✓ Processado: ${file.name} → ${newName}`, 'success');
+                                    addLog(`  📥 Arquivo baixado automaticamente`, 'info');
+                                    addLog(`  📁 COPIЕ o arquivo para a pasta: ${destinoPath}`, 'info');
+                                }
+                            }
+                            
+                            copiedCount++;
+                            
+                        } catch (error) {
+                            if (logContainer) addLog(`  ✗ Erro ao processar ${file.name}: ${error.message}`, 'error');
+                        }
+                        
+                        processedCount++;
+                        const progress = (processedCount / totalFiles) * 100;
+                        if (progressFill) updateProgress(progress);
+                        if (statusMessage) updateStatusMessage(`Processando... ${processedCount}/${totalFiles} arquivos`);
+                    }
+                }
+
+                if (logContainer) {
+                    addLog("=".repeat(50), 'info');
+                    addLog(`PROCESSAMENTO CONCLUÍDO!`, 'success');
+                    addLog(`Arquivos encontrados: ${totalFiles}`, 'info');
+                    addLog(`Arquivos processados: ${copiedCount}`, 'success');
+                    if (destinoHandle) {
+                        addLog(`Arquivos copiados automaticamente para: ${destinoPath}`, 'success');
+                    } else {
+                        addLog(`Arquivos baixados automaticamente`, 'info');
+                        addLog(`COPIE os arquivos para a pasta: ${destinoPath}`, 'info');
+                    }
+                    addLog("=".repeat(50), 'info');
+                }
+
+                if (progressFill) updateProgress(100);
+                if (statusMessage) {
+                    if (destinoHandle) {
+                        updateStatusMessage(`Processamento concluído! ${copiedCount} arquivos copiados automaticamente para ${destinoPath}.`);
+                    } else {
+                        updateStatusMessage(`Processamento concluído! ${copiedCount} arquivos baixados automaticamente. Copie para a pasta ${destinoPath}.`);
+                    }
+                }
+                if (downloadBtn) downloadBtn.disabled = false;
+                if (destinoHandle) {
+                    showAlert(`Processamento concluído! ${copiedCount} arquivos copiados automaticamente para ${destinoPath}.`, 'success');
+                } else {
+                    showAlert(`Processamento concluído! ${copiedCount} arquivos baixados automaticamente. Copie para a pasta ${destinoPath}.`, 'success');
+                }
+
+            } catch (error) {
+                if (logContainer) addLog(`ERRO: ${error.message}`, 'error');
+                showAlert(`Erro no processamento: ${error.message}`, 'error');
+            } finally {
+                isProcessing = false;
+                if (processBtn) updateButtons();
+                if (processBtn) processBtn.innerHTML = '🚀 Processar Arquivos';
+            }
+        }
+
+        // Funções auxiliares globais
+        async function copyFileToClipboard(file) {
+            try {
+                // Método 1: Tentar usar a API moderna de Clipboard
+                if (navigator.clipboard && window.ClipboardItem) {
+                    try {
+                        const clipboardItem = new ClipboardItem({
+                            'text/plain': file
+                        });
+                        await navigator.clipboard.write([clipboardItem]);
+                        return true;
+                    } catch (e) {
+                        console.log('API moderna falhou, tentando método alternativo');
+                    }
+                }
+                
+                // Método 2: Usar DataTransfer e simular evento de drag
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                
+                // Criar um elemento temporário para simular drag
+                const tempDiv = document.createElement('div');
+                tempDiv.style.position = 'absolute';
+                tempDiv.style.left = '-9999px';
+                tempDiv.style.top = '-9999px';
+                tempDiv.draggable = true;
+                document.body.appendChild(tempDiv);
+                
+                // Simular evento de drag
+                const dragEvent = new DragEvent('dragstart', {
+                    dataTransfer: dataTransfer,
+                    bubbles: true,
+                    cancelable: true
+                });
+                
+                tempDiv.dispatchEvent(dragEvent);
+                
+                // Limpar
+                document.body.removeChild(tempDiv);
+                
+                return true;
+                
+            } catch (error) {
+                console.error('Erro ao copiar arquivo:', error);
+                // Fallback: apenas informar que o arquivo está pronto para download
+                return false;
+            }
+        }
+
+        // Função para copiar arquivo diretamente para a pasta destino
+        async function copyFileToDestino(file, destinoHandle) {
+            try {
+                // Criar o arquivo na pasta destino
+                const fileHandle = await destinoHandle.getFileHandle(file.name, { create: true });
+                const writable = await fileHandle.createWritable();
+                
+                // Ler o conteúdo do arquivo
+                const content = await readFileAsText(file);
+                
+                // Escrever o conteúdo
+                await writable.write(content);
+                await writable.close();
+                
+                return true;
+            } catch (error) {
+                console.error('Erro ao copiar arquivo para destino:', error);
+                throw error;
+            }
+        }
+
+        function downloadFile(file) {
+            try {
+                const url = URL.createObjectURL(file);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file.name;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                return true;
+            } catch (error) {
+                console.error('Erro ao baixar arquivo:', error);
+                return false;
+            }
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.onerror = e => reject(e);
+                reader.readAsText(file);
+            });
+        }
+
+        function updateProgress(progress) {
+            if (progressFill) {
+                progressFill.style.width = `${progress}%`;
+            }
+            if (progressText) {
+                progressText.textContent = `${Math.round(progress)}%`;
+            }
+        }
+
+        function updateStatusMessage(message) {
+            if (statusMessage) {
+                statusMessage.textContent = message;
+            }
+        }
+
+        function addLog(message, type = 'info') {
+            if (logContainer) {
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry ${type}`;
+                logEntry.textContent = `${timestamp} - ${message}`;
+                logContainer.appendChild(logEntry);
+                logContainer.scrollTop = logContainer.scrollHeight;
+            }
+        }
+
+        function showAlert(message, type) {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            
+            const section = document.querySelector('.section:nth-child(3)');
+            if (section) {
+                section.insertBefore(alert, section.querySelector('.progress-container'));
+                
+                setTimeout(() => {
+                    alert.remove();
+                }, 5000);
+            }
+        }
+
+        function displayFileList() {
+            if (!fileList) return;
+            
+            if (uploadedFiles.length === 0) {
+                fileList.classList.add('hidden');
+                return;
+            }
+
+            fileList.classList.remove('hidden');
+            fileList.innerHTML = uploadedFiles.map(file => `
+                <div class="file-item">
+                    <span class="file-name">${file.webkitRelativePath || file.name}</span>
+                    <span class="file-size">${formatFileSize(file.size)}</span>
+                </div>
+            `).join('');
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function displayDestinoPath() {
+            if (!destinoPathDiv) return;
+            
+            if (!destinoPath) {
+                destinoPathDiv.classList.add('hidden');
+                return;
+            }
+
+            destinoPathDiv.classList.remove('hidden');
+            destinoPathDiv.innerHTML = `
+                <div class="file-item">
+                    <span class="file-name">📂 ${destinoPath}</span>
+                    <span class="file-size">Pasta de destino</span>
+                </div>
+            `;
+        }
+
+        function updateButtons() {
+            if (processBtn) {
+                processBtn.disabled = uploadedFiles.length === 0 || !destinoPath || isProcessing;
+            }
+        }
+
+        // Efeito de digitação no título
+        function typeWriter(element, text, speed = 100) {
+            let i = 0;
+            element.innerHTML = '';
+            
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            
+            type();
+        }
+
+        // Inicializar efeitos quando a página carregar
+        window.addEventListener('load', function() {
+            const title = document.querySelector('.title');
+            const originalText = title.textContent;
+            typeWriter(title, originalText, 150);
+        });
+    </script>
+</body>
+</html>

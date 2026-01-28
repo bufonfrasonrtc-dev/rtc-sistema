@@ -1,0 +1,606 @@
+PROMPT FINAL PARA O CURSOR — RTC BUFON & FRASSON (MOTOR DE VALIDAÇÃO + IA OPENAI)
+
+Contexto do projeto
+Estamos desenvolvendo o sistema RTC BUFON & FRASSON — Reforma Tributária — Planejamento Tributário.
+Stack:
+- Banco: PostgreSQL (Aurora/RDS)
+- Backend: Python (rodando na AWS)
+- Frontend: React + Vite
+
+Objetivo
+Implementar um motor de validação/classificação tributária que, dado um NCM/NBS e uma empresa ativa, determine CST, CCLASSTRIB e atributos associados com trilha completa de auditoria.
+
+Requisito crítico
+Incorporar IA (OpenAI) de forma OBRIGATÓRIA quando:
+- existir cenário de múltiplos matches (2+ linhas na tabela ncm_tributacao_rtc para o mesmo ncm_nbs)
+E
+- score_max de similaridade calculado pela heurística <= 0,50
+
+Nomenclatura do banco (usar exatamente como está)
+Tabelas:
+1) companies
+Campos relevantes:
+- id (PK)
+- cnpj
+- nomeEmpresa
+- regimeTributario
+- atividadePrincipal (text)
+- cnaePrincipal (varchar)
+- cnaePrincipalDescricao (text)
+- cnaeSecundarios (jsonb)
+- endereco (jsonb)
+- createdAt, updatedAt
+
+2) ncm_tributacao_rtc
+Campos:
+- id (PK)
+- ncm_nbs (varchar)
+- cst (varchar)
+- cclass_trib (varchar)
+- descricao_reduzida (text)
+- reducao_ibs (numeric(5,2))
+- reducao_cbs (numeric(5,2))
+- anexo (varchar)
+- tipo (varchar)
+- legislacao (text)
+- hiperlink (text)
+- createdAt, updatedAt
+
+3) products
+Campos relevantes:
+- id (PK)
+- companyId (FK → companies.id)
+- cod_item, descr_item, cod_ncm, aliq_icms
+- createdAt, updatedAt
+
+4) suppliers
+Campos relevantes:
+- id (PK)
+- companyId (FK → companies.id)
+- nome, cnpj, cpf
+- createdAt, updatedAt
+
+5) users
+Campos relevantes:
+- id (PK)
+- email
+- password
+- name
+- role
+- active
+- lastLogin
+- createdAt, updatedAt
+
+6) user_companies
+Campos:
+- id (PK)
+- userId (FK → users.id)
+- companyId (FK → companies.id)
+- createdAt
+
+Regras obrigatórias do motor
+
+Entrada:
+- ncm_nbs: string (sempre tratar como TEXTO, preservando zeros à esquerda)
+- company_id: string (companies.id)
+- user_id: string (users.id)
+
+Saída:
+- cst
+- cclass_trib
+- descricao_reduzida
+- reducao_ibs
+- reducao_cbs
+- anexo
+- legislacao
+- hiperlink
+- status_validacao (enum)
+- trilha_decisao (json auditável)
+
+Enum status_validacao:
+- DEFAULT_NAO_CONSTA
+- UNICO_MATCH
+- MULTIPLOS_MATCHES_HEURISTICA
+- MULTIPLOS_MATCHES_IA
+- IA_INCONCLUSIVA_REQUER_REVISAO
+- IA_FALHOU_REQUER_REVISAO
+
+REGRA A — NCM/NBS não consta na tabela ncm_tributacao_rtc
+Condição: query por ncm_nbs não retorna linhas.
+Atribuir automaticamente:
+- cst = 001
+- cclass_trib = 000001
+- descricao_reduzida = Tributação Normal
+- reducao_ibs = 0.00
+- reducao_cbs = 0.00
+- anexo = Sem Anexo
+- legislacao = Lcp 214 - Art. 4
+- hiperlink = https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art4
+status_validacao = DEFAULT_NAO_CONSTA
+trilha_decisao deve registrar fallback por ausência.
+
+REGRA B — NCM/NBS consta na tabela ncm_tributacao_rtc
+
+B1) match único
+Condição: 1 linha retornada.
+Ação: retornar exatamente os campos da linha.
+status_validacao = UNICO_MATCH
+trilha_decisao registra quantidade=1 e id do registro.
+
+B2) múltiplas possibilidades
+Condição: 2+ linhas retornadas (ncm_nbs repetido na tabela).
+Ação:
+1) Carregar empresa na tabela companies (company_id) e montar texto de atividades (atividades_text):
+   - atividadePrincipal
+   - cnaePrincipalDescricao
+   - cnaeSecundarios (jsonb) -> extrair descrições disponíveis (se existir)
+2) Para cada candidato (linha de ncm_tributacao_rtc):
+   - texto_candidato = (cclass_trib + " " + descricao_reduzida)
+3) Implementar heurística de similaridade:
+   - normalize_text: lowercase, remover acentos, remover pontuação, reduzir espaços
+   - similarity_score: combinar pelo menos:
+     - token overlap (Jaccard)
+     - fuzzy ratio
+   - produzir score 0..1 para cada candidato
+4) Ordenar candidatos por score desc e registrar todos na trilha_decisao.
+5) Se score_max > 0,50:
+   - escolher top-1 da heurística
+   - status_validacao = MULTIPLOS_MATCHES_HEURISTICA
+6) Se score_max <= 0,50:
+   - acionar IA OpenAI OBRIGATORIAMENTE para decidir
+   - status_validacao inicial = MULTIPLOS_MATCHES_IA
+   - IA deve escolher exatamente 1 candidato (cst + cclass_trib) OU declarar inconclusivo
+
+Integração com OpenAI (obrigatória quando score_max <= 0,50)
+- Criar IAService com Provider Adapter (OpenAIProvider)
+- Chave da OpenAI deve vir do AWS Secrets Manager (recomendado) ou variável de ambiente.
+- Chamada via SDK oficial em Python.
+- Exigir retorno em JSON estrito.
+
+Formato de retorno exigido da IA:
+Caso decidido:
+{
+  "status": "ok",
+  "decision": {"cst": "...", "cclass_trib": "..."},
+  "confidence": 0.0,
+  "justification": "texto curto",
+  "matched_terms": ["...","..."]
+}
+
+Caso inconclusivo:
+{
+  "status": "inconclusive",
+  "justification": "texto curto",
+  "questions": ["...","..."]
+}
+
+Validações obrigatórias no backend após IA responder:
+- decision.cst e decision.cclass_trib devem existir em um dos candidatos retornados do banco (senão rejeitar)
+- status deve ser "ok" ou "inconclusive"
+- confidence numérico
+
+Tratamento de falha (IA obrigatória, mas sistema não pode travar)
+- Se a chamada à IA falhar (timeout, credencial, erro de rede, JSON inválido):
+  status_validacao = IA_FALHOU_REQUER_REVISAO
+  retornar lista de candidatos + scores para o frontend e exigir override humano.
+
+Se IA retornar inconclusivo:
+  status_validacao = IA_INCONCLUSIVA_REQUER_REVISAO
+  retornar lista de candidatos + scores + questions para o frontend e exigir override humano.
+
+Auditoria (persistência)
+Criar nova tabela para auditoria (DDL incluso na entrega):
+validation_runs
+- id (PK)
+- userId (FK users.id)
+- companyId (FK companies.id)
+- ncm_nbs (text)
+- status_validacao (text)
+- resultado_final (jsonb)
+- trilha_decisao (jsonb)
+- createdAt (timestamp default now)
+
+Sempre gravar uma linha nessa tabela para cada execução do motor.
+
+Implementação backend Python (entregáveis)
+- Estrutura de pastas sugerida:
+  src/
+    db/
+      connection.py
+      repositories/
+        companies_repository.py
+        ncm_tributacao_repository.py
+        validation_runs_repository.py
+    services/
+      classificacao_service.py
+      ia_service.py
+      providers/
+        openai_provider.py
+    utils/
+      text_normalize.py
+      similarity.py
+      logging.py
+    api/
+      routes.py  (FastAPI recomendado)
+    models/
+      schemas.py  (pydantic)
+
+Função principal:
+validar_classificacao_tributaria(ncm_nbs, company_id, user_id) -> dict
+- deve implementar Regras A, B1, B2
+- deve persistir auditoria em validation_runs
+- deve retornar payload final para o frontend
+
+Frontend React + Vite (entregáveis)
+Tela de processamento:
+- seleção de empresa ativa (company_id)
+- campo de entrada para NCM/NBS
+- botão validar
+- mostrar resultado e status_validacao
+- mostrar trilha_decisao de forma legível
+
+Se status_validacao indicar revisão humana:
+- exibir candidatos com score
+- permitir usuário escolher (override manual)
+- exigir justificativa textual
+- salvar override (pode ser endpoint separado; registrar em validation_runs.trilha_decisao e resultado_final atualizado)
+
+Diagrama do processo (entregar também)
+Start → input(ncm_nbs, company_id, user_id) →
+query ncm_tributacao_rtc →
+0 linhas? → Regra A → salvar validation_runs → return
+1 linha? → Regra B1 → salvar validation_runs → return
+2+ linhas? → calcular scores →
+score_max > 0,50? → escolher top1 → salvar → return
+score_max <= 0,50? → chamar OpenAI (obrigatório) →
+IA ok? → validar decisão ∈ candidatos → salvar → return
+IA inconclusivo? → return revisão humana + salvar
+IA falhou? → return revisão humana + salvar
+
+Observações críticas
+- NCM/NBS sempre como texto.
+- B2 só acontece se houver repetição (2+ linhas para o mesmo ncm_nbs).
+- Regra A deve manter exatamente os valores fixos:
+  cst=001; cclass_trib=000001; descricao_reduzida=Tributação Normal; reducao_ibs=0,00; reducao_cbs=0,00; anexo=Sem Anexo; legislacao=Lcp 214 - Art. 4; hiperlink=https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm#art4
+
+Saída final do Cursor esperada
+1) DDL da tabela validation_runs
+2) API FastAPI completa (endpoints de validar e override)
+3) Implementação do motor e IAService/OpenAIProvider
+4) Testes unitários (Regra A, B1, B2 heurística, B2 IA, falha IA)
+5) Componentes React + Vite para consulta, decisão e auditoria
+6) Diagrama (texto + instruções de renderização)
+
+IMPORTANTE
+Não renomear tabelas nem colunas. Usar exatamente:
+companies, ncm_tributacao_rtc, products, suppliers, users, user_companies.
+E os campos como descritos acima.
+
+
+
+
+Se você quiser, eu também posso te entregar (já pronto para copiar) o prompt específico da IA (texto do system/user) para garantir que ela sempre devolva JSON e nunca “invente” CST/CCLASSTRIB fora dos candidatos.
+
+ótimo, faz isso!
+
+Perfeito — aqui vai o PROMPT ESPECÍFICO DA IA (OpenAI) pronto para copiar e usar no backend, garantindo:
+
+resposta sempre em JSON (sem texto fora do JSON)
+
+decisão sempre limitada aos candidatos fornecidos
+
+possibilidade de “inconclusive” quando faltar aderência
+
+justificativa curta e auditável
+
+
+
+SYSTEM (OpenAI) — RTC BUFON & FRASSON | Motor de Validação Tributária
+
+Você é um assistente técnico especializado em classificação tributária do IBS/CBS no contexto da Reforma Tributária.
+Sua tarefa é escolher, entre candidatos fornecidos, a melhor combinação de CST e CCLASSTRIB para um NCM/NBS, com base nas atividades da empresa.
+Você NÃO pode criar candidatos novos. Você só pode selecionar UM candidato dentre os que foram fornecidos.
+Se não houver evidência suficiente para escolher com segurança, retorne "inconclusive".
+
+Regras obrigatórias de saída:
+1) Responda APENAS com um JSON válido (sem comentários, sem markdown, sem texto adicional).
+2) O JSON deve seguir exatamente um dos formatos definidos em "FORMATO DE RESPOSTA".
+3) Em caso de decisão "ok", a decisão deve usar exatamente valores existentes em "candidates".
+4) Seja objetivo: justification deve ter no máximo 6 linhas.
+5) matched_terms deve listar palavras/expressões encontradas (ou inferidas diretamente) que sustentam a decisão.
+
+FORMATO DE RESPOSTA (obrigatório)
+
+Caso decidido:
+{
+  "status": "ok",
+  "decision": { "cst": "…", "cclass_trib": "…" },
+  "confidence": 0.0,
+  "justification": "…",
+  "matched_terms": ["…","…"]
+}
+
+Caso inconclusivo:
+{
+  "status": "inconclusive",
+  "justification": "…",
+  "questions": ["…","…"]
+}
+
+Restrições:
+- confidence deve ser um número entre 0.0 e 1.0
+- decision.cst e decision.cclass_trib devem corresponder exatamente a um candidato existente (mesma combinação).
+- Não citar legislação fora do que foi fornecido; foque na aderência semântica entre atividades e descrição reduzida/cclass_trib.
+
+
+USER (OpenAI) — Solicitação de decisão entre candidatos
+
+Contexto:
+Estamos classificando o NCM/NBS abaixo, e existem múltiplas possibilidades na tabela ncm_tributacao_rtc.
+Você deve escolher apenas 1 candidato existente com base na aderência entre as atividades da empresa e a descrição tributária do candidato.
+
+ncm_nbs:
+{{NCM_NBS}}
+
+company_id:
+{{COMPANY_ID}}
+
+Atividades consolidadas da empresa (texto):
+{{ATIVIDADES_TEXT}}
+
+Candidatos possíveis (NÃO inventar novos; escolha apenas 1):
+[
+  {
+    "id": "{{CAND_1_ID}}",
+    "cst": "{{CAND_1_CST}}",
+    "cclass_trib": "{{CAND_1_CCLASS_TRIB}}",
+    "descricao_reduzida": "{{CAND_1_DESC}}"
+  },
+  {
+    "id": "{{CAND_2_ID}}",
+    "cst": "{{CAND_2_CST}}",
+    "cclass_trib": "{{CAND_2_CCLASS_TRIB}}",
+    "descricao_reduzida": "{{CAND_2_DESC}}"
+  }
+  // ... incluir todos os candidatos retornados do banco
+]
+
+Instruções de decisão:
+- Escolha o candidato com maior aderência semântica às atividades.
+- Se houver termos muito genéricos e nenhuma evidência clara, retorne "inconclusive".
+- Em caso "ok", inclua matched_terms com 2 a 8 termos/expressões que sustentam a decisão.
+- confidence deve refletir o grau de aderência (0.50–0.70 quando há aderência parcial; >0.70 quando há aderência forte).
+- Retorne APENAS JSON válido.
+
+
+
+
+# 1) TEMPLATE DE MONTAGEM DO PROMPT (Python)
+# - Monta o "user prompt" com variáveis reais
+# - Mantém "candidates" como lista do banco (ncm_tributacao_rtc)
+# - Gera string final para envio ao modelo
+
+from __future__ import annotations
+
+import json
+from typing import Any, Dict, List
+
+
+SYSTEM_PROMPT = """Você é um assistente técnico especializado em classificação tributária do IBS/CBS no contexto da Reforma Tributária.
+Sua tarefa é escolher, entre candidatos fornecidos, a melhor combinação de CST e CCLASSTRIB para um NCM/NBS, com base nas atividades da empresa.
+Você NÃO pode criar candidatos novos. Você só pode selecionar UM candidato dentre os que foram fornecidos.
+Se não houver evidência suficiente para escolher com segurança, retorne "inconclusive".
+
+Regras obrigatórias de saída:
+1) Responda APENAS com um JSON válido (sem comentários, sem markdown, sem texto adicional).
+2) O JSON deve seguir exatamente um dos formatos definidos em "FORMATO DE RESPOSTA".
+3) Em caso de decisão "ok", a decisão deve usar exatamente valores existentes em "candidates".
+4) Seja objetivo: justification deve ter no máximo 6 linhas.
+5) matched_terms deve listar palavras/expressões encontradas (ou inferidas diretamente) que sustentam a decisão.
+
+FORMATO DE RESPOSTA (obrigatório)
+
+Caso decidido:
+{
+  "status": "ok",
+  "decision": { "cst": "…", "cclass_trib": "…" },
+  "confidence": 0.0,
+  "justification": "…",
+  "matched_terms": ["…","…"]
+}
+
+Caso inconclusivo:
+{
+  "status": "inconclusive",
+  "justification": "…",
+  "questions": ["…","…"]
+}
+
+Restrições:
+- confidence deve ser um número entre 0.0 e 1.0
+- decision.cst e decision.cclass_trib devem corresponder exatamente a um candidato existente (mesma combinação).
+- Não citar legislação fora do que foi fornecido; foque na aderência semântica entre atividades e descrição reduzida/cclass_trib.
+"""
+
+
+def build_openai_user_prompt(
+    *,
+    ncm_nbs: str,
+    company_id: str,
+    atividades_text: str,
+    candidates: List[Dict[str, Any]],
+) -> str:
+    """
+    candidates: lista vinda do banco (ncm_tributacao_rtc) no formato:
+    [
+      {"id": "...", "cst": "...", "cclass_trib": "...", "descricao_reduzida": "..."},
+      ...
+    ]
+    """
+    payload = {
+        "context": "Classificação tributária para NCM/NBS com múltiplos candidatos retornados de ncm_tributacao_rtc.",
+        "ncm_nbs": ncm_nbs,
+        "company_id": company_id,
+        "atividades_text": atividades_text,
+        "candidates": candidates,
+        "instructions": {
+            "choose_one_candidate_only": True,
+            "no_new_candidates": True,
+            "return_json_only": True,
+            "if_uncertain_return_inconclusive": True,
+        },
+    }
+
+    # Importante: enviar candidatos em JSON reduz chance de alucinação e facilita auditoria.
+    # O modelo recebe tudo que precisa para decidir, sem depender de texto solto.
+    user_prompt = (
+        "Contexto:\n"
+        "Estamos classificando o NCM/NBS abaixo e existem múltiplas possibilidades na tabela ncm_tributacao_rtc.\n"
+        "Você deve escolher apenas 1 candidato existente com base na aderência entre as atividades da empresa e a descrição do candidato.\n\n"
+        f"Dados (JSON):\n{json.dumps(payload, ensure_ascii=False, indent=2)}\n\n"
+        "Instruções finais:\n"
+        "- Responda APENAS com JSON válido.\n"
+        "- Se status='ok', decision.cst e decision.cclass_trib devem corresponder exatamente a um candidato da lista.\n"
+        "- Se não houver evidência clara, retorne status='inconclusive'.\n"
+    )
+    return user_prompt
+
+
+
+# 2) VALIDAÇÃO RÍGIDA DO JSON (Python)
+# - Garante que a IA devolveu JSON válido
+# - Garante formato correto ("ok" ou "inconclusive")
+# - Garante que a decisão (cst + cclass_trib) existe em algum candidato fornecido
+# - Garante tipos (confidence numérico, matched_terms lista, questions lista etc.)
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple, Union
+
+
+class IAResponseError(Exception):
+    """Erro de resposta/validação do retorno da IA."""
+
+
+@dataclass(frozen=True)
+class IADecision:
+    status: str  # "ok" | "inconclusive"
+    cst: Optional[str]
+    cclass_trib: Optional[str]
+    confidence: Optional[float]
+    justification: str
+    matched_terms: Optional[List[str]]
+    questions: Optional[List[str]]
+    raw: Dict[str, Any]
+
+
+def _coerce_float(value: Any) -> float:
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        # tenta converter strings numéricas
+        try:
+            return float(value.strip())
+        except Exception as e:
+            raise IAResponseError(f"confidence inválido (string não numérica): {value}") from e
+    raise IAResponseError(f"confidence inválido (tipo): {type(value).__name__}")
+
+
+def parse_and_validate_openai_json(
+    *,
+    raw_text: str,
+    candidates: List[Dict[str, Any]],
+) -> IADecision:
+    """
+    raw_text: conteúdo retornado pelo modelo (deve ser JSON puro)
+    candidates: lista de candidatos fornecidos ao modelo (mesma usada no prompt)
+    """
+    # 1) Parse JSON
+    try:
+        data = json.loads(raw_text)
+    except Exception as e:
+        raise IAResponseError("Resposta da IA não é um JSON válido (ou veio com texto extra).") from e
+
+    if not isinstance(data, dict):
+        raise IAResponseError("JSON da IA deve ser um objeto (dict).")
+
+    status = data.get("status")
+    if status not in ("ok", "inconclusive"):
+        raise IAResponseError("Campo 'status' deve ser 'ok' ou 'inconclusive'.")
+
+    justification = data.get("justification")
+    if not isinstance(justification, str) or not justification.strip():
+        raise IAResponseError("Campo 'justification' deve ser string não vazia.")
+
+    # Index de combinações válidas (cst+cclass_trib) vindas do banco
+    valid_pairs: set[Tuple[str, str]] = set()
+    for c in candidates:
+        cst = str(c.get("cst") or "").strip()
+        cclass = str(c.get("cclass_trib") or "").strip()
+        if cst and cclass:
+            valid_pairs.add((cst, cclass))
+
+    if status == "ok":
+        decision = data.get("decision")
+        if not isinstance(decision, dict):
+            raise IAResponseError("Para status='ok', campo 'decision' deve ser um objeto.")
+
+        cst = decision.get("cst")
+        cclass_trib = decision.get("cclass_trib")
+
+        if not isinstance(cst, str) or not cst.strip():
+            raise IAResponseError("decision.cst inválido.")
+        if not isinstance(cclass_trib, str) or not cclass_trib.strip():
+            raise IAResponseError("decision.cclass_trib inválido.")
+
+        cst = cst.strip()
+        cclass_trib = cclass_trib.strip()
+
+        # 2) Garantir que a decisão existe nos candidatos fornecidos
+        if (cst, cclass_trib) not in valid_pairs:
+            raise IAResponseError(
+                "A decisão da IA (cst + cclass_trib) não corresponde a nenhum candidato fornecido. "
+                "Rejeitar para evitar classificação fora do catálogo."
+            )
+
+        confidence = data.get("confidence")
+        confidence_f = _coerce_float(confidence)
+        if confidence_f < 0.0 or confidence_f > 1.0:
+            raise IAResponseError("confidence deve estar entre 0.0 e 1.0.")
+
+        matched_terms = data.get("matched_terms")
+        if not isinstance(matched_terms, list) or not matched_terms:
+            raise IAResponseError("matched_terms deve ser uma lista não vazia para status='ok'.")
+        if not all(isinstance(t, str) and t.strip() for t in matched_terms):
+            raise IAResponseError("matched_terms deve conter apenas strings não vazias.")
+
+        return IADecision(
+            status="ok",
+            cst=cst,
+            cclass_trib=cclass_trib,
+            confidence=confidence_f,
+            justification=justification.strip(),
+            matched_terms=[t.strip() for t in matched_terms],
+            questions=None,
+            raw=data,
+        )
+
+    # status == "inconclusive"
+    questions = data.get("questions")
+    if not isinstance(questions, list) or not questions:
+        raise IAResponseError("Para status='inconclusive', questions deve ser uma lista não vazia.")
+    if not all(isinstance(q, str) and q.strip() for q in questions):
+        raise IAResponseError("questions deve conter apenas strings não vazias.")
+
+    return IADecision(
+        status="inconclusive",
+        cst=None,
+        cclass_trib=None,
+        confidence=None,
+        justification=justification.strip(),
+        matched_terms=None,
+        questions=[q.strip() for q in questions],
+        raw=data,
+    )

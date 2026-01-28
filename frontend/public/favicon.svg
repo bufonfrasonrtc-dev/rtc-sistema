@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <!-- Gradiente elegante azul escuro (cores profissionais de advocacia boutique) -->
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a2332;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#2c5282;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1a2332;stop-opacity:1" />
+    </linearGradient>
+    <!-- Sombra sutil -->
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  
+  <!-- Fundo arredondado com sombra -->
+  <rect width="64" height="64" rx="14" fill="url(#grad)" filter="url(#shadow)"/>
+  
+  <!-- Iniciais B&F estilizadas e elegantes -->
+  <text x="32" y="40" font-family="Georgia, 'Times New Roman', serif" font-size="26" font-weight="bold" fill="#d4af37" text-anchor="middle" letter-spacing="1">B&amp;F</text>
+  
+  <!-- Linha decorativa elegante (remetendo a tradição e estabilidade jurídica) -->
+  <line x1="18" y1="48" x2="46" y2="48" stroke="#d4af37" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
+  
+  <!-- Pequeno detalhe decorativo (balança da justiça estilizada) -->
+  <circle cx="32" cy="52" r="1.5" fill="#d4af37" opacity="0.8"/>
+</svg>
+

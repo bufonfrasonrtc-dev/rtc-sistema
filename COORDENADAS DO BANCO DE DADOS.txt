@@ -1,0 +1,351 @@
+RTC BUFON & FRASSON
+⬅️
+
+📊
+MONITORAMENTO BANCO
+
+📝
+CADASTROS
+▶
+
+⚙️
+PROCESSAMENTO
+▶
+
+📊
+DADOS GERADOS
+▶
+
+📈
+REPORTS DOS DADOS
+▶
+Usuário
+
+Marcos Lima
+
+marcoslima@compliance-ce.com.br
+
+Fase Atual
+
+Desenvolvimento Beta
+
+Sair
+Nenhuma empresa cadastrada
+📊
+MONITORAMENTO BANCO
+Reforma Tributária - Planejamento Tributário
+
+📊
+Registros
+
+150
+
+📈
+Impacto Médio
+
++4.2%
+
+🛠️
+Ambiente
+
+Homologação
+
+Monitoramento do Banco de Dados
+Acompanhe os dados armazenados no RDS PostgreSQL
+
+🔄 Atualizar
+▶️ Auto-refresh
+📊 Estatísticas
+🏢 Empresas
+🗄️ Estrutura do Banco
+🔑 Configuração de API
+Última atualização: 27/01/2026, 12:17:29
+Informações do Banco
+
+Database: postgres
+Host: bfrtc-servidor-free.c6hcs62amh3d.us-east-1.rds.amazonaws.com
+📋 api_configurations
+table
+Colunas
+Nome	Tipo	Tamanho	Nullable	Default	Constraints
+idPK	character varying	255	NÃO	-	
+apiType	character varying	50	NÃO	-	
+apiName	character varying	255	NÃO	-	
+consumerKey	character varying	500	SIM	-	
+consumerSecret	character varying	500	SIM	-	
+endpoint	character varying	500	SIM	-	
+environment	character varying	50	SIM	
+'homologacao'::character varyi...
+isActive	boolean	-	SIM	
+false
+description	text	-	SIM	-	
+createdAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+updatedAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+Chaves Primárias
+id
+Índices
+api_configurations_apiType_key
+CREATE UNIQUE INDEX "api_configurations_apiType_key" ON public.api_configurations USING btree ("apiType")
+api_configurations_pkey
+CREATE UNIQUE INDEX api_configurations_pkey ON public.api_configurations USING btree (id)
+idx_api_configurations_active
+CREATE INDEX idx_api_configurations_active ON public.api_configurations USING btree ("isActive")
+idx_api_configurations_type
+CREATE INDEX idx_api_configurations_type ON public.api_configurations USING btree ("apiType")
+📋 companies
+table
+Colunas
+Nome	Tipo	Tamanho	Nullable	Default	Constraints
+idPK	character varying	255	NÃO	-	
+cnpj	character varying	20	NÃO	-	
+endereco	jsonb	-	SIM	-	
+regimeTributario	character varying	50	SIM	-	
+atividadePrincipal	text	-	SIM	-	
+createdAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+updatedAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+nomeEmpresa	character varying	255	SIM	-	
+cnaePrincipal	character varying	10	SIM	-	
+cnaePrincipalDescricao	text	-	SIM	-	
+cnaeSecundarios	jsonb	-	SIM	-	
+Chaves Primárias
+id
+Índices
+companies_pkey
+CREATE UNIQUE INDEX companies_pkey ON public.companies USING btree (id)
+idx_companies_cnpj
+CREATE INDEX idx_companies_cnpj ON public.companies USING btree (cnpj)
+idx_companies_nome_empresa
+CREATE INDEX idx_companies_nome_empresa ON public.companies USING btree ("nomeEmpresa")
+idx_companies_razao_social
+CREATE INDEX idx_companies_razao_social ON public.companies USING btree ("nomeEmpresa")
+📋 company_descricao_reduzida_preferences
+table
+Colunas
+Nome	Tipo	Tamanho	Nullable	Default	Constraints
+idPK	character varying	255	NÃO	-	
+companyId	character varying	255	NÃO	-	
+FK → companies
+descricao_reduzida	text	-	NÃO	-	
+isAllowed	boolean	-	SIM	
+true
+createdAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+updatedAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+Chaves Primárias
+id
+Chaves Estrangeiras
+companyId→companies.id
+Constraint: fk_company_prefs_company
+Índices
+company_descricao_reduzida_pre_companyId_descricao_reduzida_key
+CREATE UNIQUE INDEX "company_descricao_reduzida_pre_companyId_descricao_reduzida_key" ON public.company_descricao_reduzida_preferences USING btree ("companyId", descricao_reduzida)
+company_descricao_reduzida_preferences_pkey
+CREATE UNIQUE INDEX company_descricao_reduzida_preferences_pkey ON public.company_descricao_reduzida_preferences USING btree (id)
+idx_company_prefs_allowed
+CREATE INDEX idx_company_prefs_allowed ON public.company_descricao_reduzida_preferences USING btree ("isAllowed")
+idx_company_prefs_company
+CREATE INDEX idx_company_prefs_company ON public.company_descricao_reduzida_preferences USING btree ("companyId")
+idx_company_prefs_descricao
+CREATE INDEX idx_company_prefs_descricao ON public.company_descricao_reduzida_preferences USING btree (descricao_reduzida)
+📋 ncm_tributacao_rtc
+table
+Colunas
+Nome	Tipo	Tamanho	Nullable	Default	Constraints
+idPK	character varying	255	NÃO	-	
+ncm_nbs	character varying	20	NÃO	-	
+cst	character varying	10	SIM	-	
+cclass_trib	character varying	20	SIM	-	
+descricao_reduzida	text	-	SIM	-	
+reducao_ibs	numeric	5	SIM	-	
+reducao_cbs	numeric	5	SIM	-	
+anexo	character varying	10	SIM	-	
+tipo	character varying	10	SIM	-	
+legislacao	text	-	SIM	-	
+hiperlink	text	-	SIM	-	
+createdAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+updatedAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+Chaves Primárias
+id
+Índices
+idx_ncm_tributacao_cclass
+CREATE INDEX idx_ncm_tributacao_cclass ON public.ncm_tributacao_rtc USING btree (cclass_trib)
+idx_ncm_tributacao_cst
+CREATE INDEX idx_ncm_tributacao_cst ON public.ncm_tributacao_rtc USING btree (cst)
+idx_ncm_tributacao_ncm
+CREATE INDEX idx_ncm_tributacao_ncm ON public.ncm_tributacao_rtc USING btree (ncm_nbs)
+idx_ncm_tributacao_tipo
+CREATE INDEX idx_ncm_tributacao_tipo ON public.ncm_tributacao_rtc USING btree (tipo)
+ncm_tributacao_rtc_pkey
+CREATE UNIQUE INDEX ncm_tributacao_rtc_pkey ON public.ncm_tributacao_rtc USING btree (id)
+📋 products
+table
+Colunas
+Nome	Tipo	Tamanho	Nullable	Default	Constraints
+idPK	character varying	255	NÃO	-	
+companyId	character varying	255	NÃO	-	
+FK → companies
+cod_item	character varying	50	SIM	-	
+descr_item	character varying	255	SIM	-	
+unid_inv	character varying	10	SIM	-	
+cod_ncm	character varying	20	SIM	-	
+aliq_icms	numeric	5	SIM	-	
+createdAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+updatedAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+cst	character varying	10	SIM	-	
+cclass_trib	character varying	20	SIM	-	
+descricao_reduzida	text	-	SIM	-	
+reducao_ibs	numeric	5	SIM	-	
+reducao_cbs	numeric	5	SIM	-	
+anexo	character varying	10	SIM	-	
+tipo	character varying	10	SIM	-	
+legislacao	text	-	SIM	-	
+hiperlink	text	-	SIM	-	
+Chaves Primárias
+id
+Chaves Estrangeiras
+companyId→companies.id
+Constraint: fk_product_company
+Índices
+idx_products_cod_item
+CREATE INDEX idx_products_cod_item ON public.products USING btree (cod_item)
+idx_products_cod_ncm
+CREATE INDEX idx_products_cod_ncm ON public.products USING btree (cod_ncm)
+idx_products_company
+CREATE INDEX idx_products_company ON public.products USING btree ("companyId")
+idx_products_validation
+CREATE INDEX idx_products_validation ON public.products USING btree ("companyId", cod_ncm) WHERE ((cod_ncm IS NOT NULL) AND ((cod_ncm)::text <> ''::text) AND ((cst IS NULL) OR (cclass_trib IS NULL)))
+products_pkey
+CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)
+📋 suppliers
+table
+Colunas
+Nome	Tipo	Tamanho	Nullable	Default	Constraints
+idPK	character varying	255	NÃO	-	
+companyId	character varying	255	NÃO	-	
+FK → companies
+nome	character varying	255	SIM	-	
+cnpj	character varying	20	SIM	-	
+cpf	character varying	20	SIM	-	
+createdAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+updatedAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+optanteSimplesNacional	character varying	10	SIM	-	
+cnaePrincipal	character varying	10	SIM	-	
+cnaePrincipalDescricao	text	-	SIM	-	
+Chaves Primárias
+id
+Chaves Estrangeiras
+companyId→companies.id
+Constraint: fk_supplier_company
+Índices
+idx_suppliers_cnpj
+CREATE INDEX idx_suppliers_cnpj ON public.suppliers USING btree (cnpj)
+idx_suppliers_company
+CREATE INDEX idx_suppliers_company ON public.suppliers USING btree ("companyId")
+idx_suppliers_nome
+CREATE INDEX idx_suppliers_nome ON public.suppliers USING btree (nome)
+suppliers_pkey
+CREATE UNIQUE INDEX suppliers_pkey ON public.suppliers USING btree (id)
+📋 user_companies
+table
+Colunas
+Nome	Tipo	Tamanho	Nullable	Default	Constraints
+idPK	character varying	255	NÃO	-	
+userId	character varying	255	NÃO	-	
+FK → users
+companyId	character varying	255	NÃO	-	
+FK → companies
+createdAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+Chaves Primárias
+id
+Chaves Estrangeiras
+companyId→companies.id
+Constraint: fk_user_companies_company
+userId→users.id
+Constraint: fk_user_companies_user
+Índices
+idx_user_companies_company
+CREATE INDEX idx_user_companies_company ON public.user_companies USING btree ("companyId")
+idx_user_companies_user
+CREATE INDEX idx_user_companies_user ON public.user_companies USING btree ("userId")
+user_companies_pkey
+CREATE UNIQUE INDEX user_companies_pkey ON public.user_companies USING btree (id)
+user_companies_userId_companyId_key
+CREATE UNIQUE INDEX "user_companies_userId_companyId_key" ON public.user_companies USING btree ("userId", "companyId")
+📋 users
+table
+Colunas
+Nome	Tipo	Tamanho	Nullable	Default	Constraints
+idPK	character varying	255	NÃO	-	
+email	character varying	255	NÃO	-	
+password	character varying	255	NÃO	-	
+name	character varying	255	NÃO	-	
+role	character varying	50	NÃO	
+'user'::character varying
+createdAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+updatedAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+lastLogin	timestamp without time zone	-	SIM	-	
+active	boolean	-	SIM	
+true
+Chaves Primárias
+id
+Índices
+idx_users_active
+CREATE INDEX idx_users_active ON public.users USING btree (active)
+idx_users_email
+CREATE INDEX idx_users_email ON public.users USING btree (email)
+idx_users_role
+CREATE INDEX idx_users_role ON public.users USING btree (role)
+users_email_key
+CREATE UNIQUE INDEX users_email_key ON public.users USING btree (email)
+users_pkey
+CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+📋 validation_runs
+table
+Colunas
+Nome	Tipo	Tamanho	Nullable	Default	Constraints
+idPK	character varying	255	NÃO	-	
+userId	character varying	255	NÃO	-	
+FK → users
+companyId	character varying	255	NÃO	-	
+FK → companies
+ncm_nbs	text	-	NÃO	-	
+status_validacao	text	-	NÃO	-	
+resultado_final	jsonb	-	SIM	-	
+trilha_decisao	jsonb	-	SIM	-	
+createdAt	timestamp without time zone	-	SIM	
+CURRENT_TIMESTAMP
+Chaves Primárias
+id
+Chaves Estrangeiras
+companyId→companies.id
+Constraint: fk_validation_runs_company
+userId→users.id
+Constraint: fk_validation_runs_user
+Índices
+idx_validation_runs_company
+CREATE INDEX idx_validation_runs_company ON public.validation_runs USING btree ("companyId")
+idx_validation_runs_created
+CREATE INDEX idx_validation_runs_created ON public.validation_runs USING btree ("createdAt")
+idx_validation_runs_ncm
+CREATE INDEX idx_validation_runs_ncm ON public.validation_runs USING btree (ncm_nbs)
+idx_validation_runs_status
+CREATE INDEX idx_validation_runs_status ON public.validation_runs USING btree (status_validacao)
+idx_validation_runs_user
+CREATE INDEX idx_validation_runs_user ON public.validation_runs USING btree ("userId")
+validation_runs_pkey
+CREATE UNIQUE INDEX validation_runs_pkey ON public.validation_runs USING btree (id)
+PROJETO BUFON & FRASSON - RTC © 2024
